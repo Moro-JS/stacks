@@ -5,7 +5,7 @@
 import type { ScaffoldContext, ScaffoldResult } from '../../cli/types.js';
 
 const indexTs = (ctx: ScaffoldContext) => `import { createApp } from '@morojs/moro';
-import { saasStack } from '@morojs/stacks';
+import { saasStack, logRoutes } from '@morojs/stacks';
 import { projectsModule } from './modules/projects/index.js';
 
 const app = await createApp();
@@ -28,9 +28,9 @@ await app.loadModule(projectsModule);
 app.listen(() => {
   const PORT = config.server.port;
   console.log(\`🚀 ${ctx.projectName} listening on http://localhost:\${PORT}\`);
-  console.log(\`   Register: POST http://localhost:\${PORT}/v1.0.0/auth/register\`);
-  console.log(\`   Login:    POST http://localhost:\${PORT}/v1.0.0/auth/login\`);
-  console.log(\`   Health:   http://localhost:\${PORT}/health\`);
+  // Prints every registered route (saasStack's + the composed auth/billing/tenancy/
+  // jobs modules' + your own), so what's actually mounted is always visible on boot.
+  logRoutes(app);
 });
 `;
 

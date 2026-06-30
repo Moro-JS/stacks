@@ -3,7 +3,7 @@
 import type { ScaffoldContext, ScaffoldResult } from '../../cli/types.js';
 
 const indexTs = (ctx: ScaffoldContext) => `import { createApp } from '@morojs/moro';
-import { apiStack } from '@morojs/stacks';
+import { apiStack, logRoutes } from '@morojs/stacks';
 import { usersModule } from './modules/users/index.js';
 
 // The apiStack preset wires security headers, CORS, compression, global rate
@@ -25,8 +25,10 @@ await app.loadModule(usersModule);
 app.listen(() => {
   const PORT = config.server.port;
   console.log(\`🚀 ${ctx.projectName} listening on http://localhost:\${PORT}\`);
+  // Prints every registered route (this stack's + your modules' + anything added
+  // via \`morojs add\`), so what's actually mounted is always visible on boot.
+  logRoutes(app);
   console.log(\`   Docs:   http://localhost:\${PORT}/docs\`);
-  console.log(\`   Health: http://localhost:\${PORT}/health\`);
 });
 `;
 

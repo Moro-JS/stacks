@@ -95,20 +95,30 @@ export async function ejectStack(options: EjectOptions): Promise<EjectOutcome> {
   const importFrom = `./stacks/${options.stack}/index.js`;
   const factoryName = `${options.stack}Stack`;
 
-  // Best-effort: rewire the app entry to import from the local stack instead of
-  // the package. Only touches an exact, single-name import line (what we scaffold).
+  // Best-effort: rewire the app entry to import the stack factory from the local
+  // ejected source instead of the package. The scaffolded entry imports the factory
+  // from '@morojs/stacks' — possibly alongside other helpers (e.g. `logRoutes`), which
+  // must keep coming from the package. So we pull just the factory out of that import
+  // and add a dedicated local import for it.
   let rewiredEntry: string | undefined;
   const entryPath = join(projectDir, 'src', 'index.ts');
   if (existsSync(entryPath)) {
     const entrySrc = await readFile(entryPath, 'utf8');
+    // Match an `import { ...names... } from '@morojs/stacks'` line that includes the factory.
     const importLine = new RegExp(
-      `import\\s*\\{\\s*${factoryName}\\s*\\}\\s*from\\s*['"]@morojs/stacks['"];?`
+      `import\\s*\\{\\s*([^}]*)\\}\\s*from\\s*['"]@morojs/stacks['"];?`
     );
-    if (importLine.test(entrySrc)) {
-      const updated = entrySrc.replace(
-        importLine,
-        `import { ${factoryName} } from '${importFrom}';`
-      );
+    const match = entrySrc.match(importLine);
+    if (match && new RegExp(`\\b${factoryName}\\b`).test(match[1])) {
+      const others = match[1]
+        .split(',')
+        .map(s => s.trim())
+        .filter(name => name && name !== factoryName);
+      // Keep any remaining package helpers, then import the factory from local source.
+      const replacement =
+        (others.length ? `import { ${others.join(', ')} } from '@morojs/stacks';\n` : '') +
+        `import { ${factoryName} } from '${importFrom}';`;
+      const updated = entrySrc.replace(importLine, replacement);
       await writeFile(entryPath, updated);
       rewiredEntry = join('src', 'index.ts');
     }

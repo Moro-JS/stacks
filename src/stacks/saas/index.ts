@@ -9,6 +9,7 @@ import { defineStack } from '../../contract/define-stack.js';
 import { ensureDatabase } from '../../runtime/database.js';
 import { registerHealth } from '../../runtime/health.js';
 import { applySecurity } from '../../runtime/security.js';
+import { registerRoot } from '../../runtime/routes.js';
 import {
   resolveSaasConfig,
   type SaasStackOptions,
@@ -124,5 +125,11 @@ export const saasStack = defineStack<SaasStackOptions, SaasStackConfig>({
         logger
       );
     }
+
+    // 6. Base route — `GET /` confirms the app is up (and lists routes in dev).
+    registerRoot(app, {
+      name: config.name,
+      health: config.health !== false ? config.health.path : '/health',
+    });
   },
 });

@@ -44,13 +44,19 @@ const runners = {
     withApp(
       async () => {
         const app = await createApp({ logger: false });
-        await app.use(apiStack({ name: 'api', docs: false }));
+        await app.use(apiStack({ name: 'api', docs: true }));
         return app;
       },
       35101,
       async port => {
         const h = await json(port, '/health');
         check('api: /health 200', h.status === 200 && h.body.status === 'ok', h.status);
+        const root = await json(port, '/');
+        check('api: GET / 200 (base route)', root.status === 200 && root.body.status === 'ok', root.status);
+        // Swagger docs must serve even with compression on (regression: compression
+        // gzips async and used to race the 404 fallback — see docsAwareCompression).
+        const docs = await fetch(`http://localhost:${port}/docs`);
+        check('api: GET /docs 200 (compression-exempt)', docs.status === 200, docs.status);
       }
     ),
 
@@ -66,6 +72,7 @@ const runners = {
       35103,
       async port => {
         check('saas: /health 200', (await json(port, '/health')).status === 200);
+        check('saas: GET / 200 (base route)', (await json(port, '/')).status === 200);
       }
     ),
 
@@ -79,6 +86,7 @@ const runners = {
       35107,
       async port => {
         check('edge: /health 200', (await json(port, '/health')).status === 200);
+        check('edge: GET / 200 (base route)', (await json(port, '/')).status === 200);
       }
     ),
 };

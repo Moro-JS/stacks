@@ -7,6 +7,7 @@
 import { defineStack } from '../../contract/define-stack.js';
 import { applySecurity } from '../../runtime/security.js';
 import { registerHealth } from '../../runtime/health.js';
+import { registerRoot } from '../../runtime/routes.js';
 import { resolveEdgeConfig, type EdgeStackOptions, type EdgeStackConfig } from './config.js';
 
 export type { EdgeStackOptions, EdgeStackConfig } from './config.js';
@@ -103,6 +104,12 @@ export const edgeStack = defineStack<EdgeStackOptions, EdgeStackConfig>({
         logger
       );
     }
+
+    // 2b. Base route — `GET /` confirms the app is up (and lists routes in dev).
+    registerRoot(app, {
+      name: config.health !== false ? config.health.serviceName : 'edge app',
+      health: config.health !== false ? config.health.path : '/health',
+    });
 
     // 3. Surface the active runtime so deploy targets are obvious in the logs.
     logger.info('Edge stack ready on runtime: ' + runtime);

@@ -65,7 +65,7 @@ export const handler = app.getHandler();
     default:
       // node (and any unrecognised target) — bind a port for local dev/test.
       return `import { createApp } from '@morojs/moro';
-import { edgeStack } from '@morojs/stacks';
+import { edgeStack, logRoutes } from '@morojs/stacks';
 
 // Node runtime (dev/test) — the edge stack runs unchanged here. Deploy with
 // createAppEdge / createAppWorker / createAppLambda for production.
@@ -82,8 +82,7 @@ app.get('/hello', () => ({ hello: 'from the edge' }));
 app.listen(() => {
   const PORT = config.server.port;
   console.log(\`⚡ ${ctx.projectName} listening on http://localhost:\${PORT}\`);
-  console.log(\`   Hello:  http://localhost:\${PORT}/hello\`);
-  console.log(\`   Health: http://localhost:\${PORT}/health\`);
+  logRoutes(app);
 });
 `;
   }

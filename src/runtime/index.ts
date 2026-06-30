@@ -23,3 +23,6 @@ export { env, requireEnv, boolEnv, numEnv } from './env.js';
 
 export { ok, fail, paginate } from './respond.js';
 export type { SuccessEnvelope, ErrorEnvelope, Pagination } from './respond.js';
+
+export { getRouteTable, logRoutes, registerRoot } from './routes.js';
+export type { RouteInfo, RootOptions } from './routes.js';

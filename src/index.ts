@@ -37,6 +37,9 @@ export {
   ok,
   fail,
   paginate,
+  getRouteTable,
+  logRoutes,
+  registerRoot,
 } from './runtime/index.js';
 export type {
   GuardUser,
@@ -51,6 +54,8 @@ export type {
   SuccessEnvelope,
   ErrorEnvelope,
   Pagination,
+  RouteInfo,
+  RootOptions,
 } from './runtime/index.js';
 
 // ---- Stack presets ----
