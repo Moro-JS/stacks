@@ -1,7 +1,7 @@
 // The scaffolder — turns a stack + options into a real, owned, runnable project
 // on disk. Composes the base project files with the stack's template output.
 import { mkdir, writeFile, readdir } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
+import { existsSync, lstatSync, realpathSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { StackRuntime } from '../contract/types.js';
@@ -36,6 +36,22 @@ export interface ScaffoldOptions {
 
 /** Absolute path to this installed `@morojs/stacks` package root (dist/cli -> root). */
 const PACKAGE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
+
+/**
+ * The local on-disk path of `@morojs/moro` IF this package resolves it to a local
+ * checkout (its node_modules entry is a symlink — a moro+stacks dev setup). Returns
+ * undefined for a normal npm-installed moro, so `--link` only links moro when it's
+ * genuinely local.
+ */
+function localLinkedMoro(): string | undefined {
+  try {
+    const link = join(PACKAGE_ROOT, 'node_modules', '@morojs', 'moro');
+    if (lstatSync(link).isSymbolicLink()) return realpathSync(link);
+  } catch {
+    // No local moro symlink — fall through to the npm version.
+  }
+  return undefined;
+}
 
 export interface ScaffoldPlan {
   files: GeneratedFile[];
@@ -102,6 +118,12 @@ export function planScaffold(options: ScaffoldOptions): ScaffoldPlan {
   // Local/pre-publish testing: resolve `@morojs/stacks` to this package on disk.
   if (options.link) {
     dependencies['@morojs/stacks'] = `file:${PACKAGE_ROOT}`;
+    // If this @morojs/stacks install resolves @morojs/moro to a local checkout (its
+    // node_modules entry is a symlink — i.e. a moro+stacks dev setup), link that too,
+    // so local test apps pick up unpublished moro changes. A normal npm-installed moro
+    // isn't a symlink, so this no-ops for ordinary `--link` users.
+    const localMoro = localLinkedMoro();
+    if (localMoro) dependencies['@morojs/moro'] = `file:${localMoro}`;
   }
 
   const template = entry.template(ctx);
