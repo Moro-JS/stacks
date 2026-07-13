@@ -36,7 +36,7 @@ function packageJson(input: BaseProjectInputs): string {
     },
     dependencies: sortObject(input.dependencies),
     devDependencies: sortObject(input.devDependencies),
-    engines: { node: '>=18.0.0' },
+    engines: { node: '>=20.0.0' },
   };
   return JSON.stringify(pkg, null, 2) + '\n';
 }
