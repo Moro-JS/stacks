@@ -157,6 +157,12 @@
     "ws": "^8.18.3",
     "zod": "^4.1.8"
   },
+  "overrides": {
+    "glob": "^14.0.6",
+    "test-exclude": {
+      "minimatch": "^11.0.9"
+    }
+  },
   "files": [
     "dist/**/*",
     "src/**/*",

@@ -3,8 +3,14 @@
 // tenant-scoped example module (auth-guarded, org-scoped via `req.orgId`) and an
 // e2e test that boots with zero external services.
 import type { ScaffoldContext, ScaffoldResult } from '../../cli/types.js';
+import { VERSIONS } from '../../cli/versions.js';
 
-const indexTs = (ctx: ScaffoldContext) => `import { createApp } from '@morojs/moro';
+const indexTs = (
+  ctx: ScaffoldContext
+) => `// Load .env before anything else reads process.env (a no-op when the file is
+// absent, e.g. in production where the platform sets the variables).
+import 'dotenv/config';
+import { createApp } from '@morojs/moro';
 import { saasStack, logRoutes } from '@morojs/stacks';
 import { projectsModule } from './modules/projects/index.js';
 
@@ -130,7 +136,7 @@ export function saasTemplate(ctx: ScaffoldContext): ScaffoldResult {
       { path: 'src/modules/projects/index.ts', content: projectsModuleTs() },
       { path: 'tests/saas.test.ts', content: saasTestTs(ctx) },
     ],
-    dependencies: {},
+    dependencies: { dotenv: VERSIONS.dotenv },
     devDependencies: {},
     scripts: {},
     env: {

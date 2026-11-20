@@ -1,6 +1,15 @@
 // Auth configuration — read from env with sensible dev defaults so the module
-// works out of the box. Set AUTH_SECRET (or JWT_SECRET) before production.
+// works out of the box in development. In production there is no default for the
+// signing secret: AUTH_SECRET (or JWT_SECRET) must be set, or the module throws.
 let warned = false;
+
+/** Public, well-known values. Fine to boot a dev server with; never valid in production. */
+const DEV_FALLBACK_SECRET = 'dev-insecure-secret-change-me';
+const PLACEHOLDER_SECRETS = new Set([
+  DEV_FALLBACK_SECRET,
+  // The value `add auth` seeds into .env.
+  'change-me-to-a-long-random-string',
+]);
 
 function parseDuration(value: string | undefined, fallbackSeconds: number): number {
   if (!value) return fallbackSeconds;
@@ -12,9 +21,30 @@ function parseDuration(value: string | undefined, fallbackSeconds: number): numb
 }
 
 export const authConfig = {
-  /** Signing secret. Falls back to a dev value (with a warning) so the app boots. */
+  /**
+   * Signing secret.
+   *
+   * Production (`NODE_ENV === 'production'`): throws when AUTH_SECRET / JWT_SECRET
+   * is unset or still a placeholder, so tokens are never signed with a public value.
+   * Anywhere else: falls back to a dev value (with a one-time warning) so the app boots.
+   */
   get secret(): string {
     const s = process.env.AUTH_SECRET || process.env.JWT_SECRET;
+    if (process.env.NODE_ENV === 'production') {
+      if (!s) {
+        throw new Error(
+          '[auth] AUTH_SECRET is not set. Refusing to sign tokens with a public default in production. ' +
+            'Set AUTH_SECRET to a long random value (e.g. `openssl rand -hex 32`).'
+        );
+      }
+      if (PLACEHOLDER_SECRETS.has(s)) {
+        throw new Error(
+          '[auth] AUTH_SECRET is still a placeholder value. Refusing to sign tokens with it in production. ' +
+            'Set AUTH_SECRET to a long random value (e.g. `openssl rand -hex 32`).'
+        );
+      }
+      return s;
+    }
     if (s) return s;
     if (!warned) {
       warned = true;
@@ -23,7 +53,7 @@ export const authConfig = {
         '[auth] No AUTH_SECRET set — using an insecure dev secret. Set AUTH_SECRET before deploying.'
       );
     }
-    return 'dev-insecure-secret-change-me';
+    return DEV_FALLBACK_SECRET;
   },
   /** Access token lifetime in seconds (JWT_EXPIRES_IN, default 1h). */
   get accessTtl(): number {

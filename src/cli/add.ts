@@ -3,10 +3,12 @@
 // stack: instead of scaffolding a whole app, you grow one feature at a time.
 import { mkdir, writeFile, readFile, readdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
+import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, resolve } from 'node:path';
 import { getModuleManifest, MODULE_NAMES } from './modules.js';
-import type { AddOutcome } from './module-types.js';
+import { addMoroImports, applyAppOption, lastImportLine } from './app-entry.js';
+import type { AddOutcome, ModuleAppOption } from './module-types.js';
 
 export interface AddOptions {
   /** Module to add (e.g. `auth`). */
@@ -17,6 +19,22 @@ export interface AddOptions {
   force?: boolean;
   /** Override the package templates dir (mainly for tests). */
   templatesRoot?: string;
+}
+
+/**
+ * Manifest value for a secret each project must own. `add` writes a freshly
+ * generated value to `.env` in its place, so no two projects (and no public
+ * template) share a signing secret.
+ */
+export const SECRET_PLACEHOLDER = 'change-me-to-a-long-random-string';
+
+function withGeneratedSecrets(env: Record<string, string>): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(env).map(([key, value]) => [
+      key,
+      value === SECRET_PLACEHOLDER ? randomBytes(32).toString('hex') : value,
+    ])
+  );
 }
 
 /** Absolute path to this package's `templates` dir (dist/cli -> root -> templates). */
@@ -54,11 +72,8 @@ function injectWiring(source: string, imports: string[], setup: string[]): strin
 
   const lines = source.split('\n');
 
-  // imports -> after the last top-level import line.
-  let lastImport = -1;
-  for (let i = 0; i < lines.length; i++) {
-    if (/^import\s/.test(lines[i])) lastImport = i;
-  }
+  // imports -> after the last top-level import statement.
+  const lastImport = lastImportLine(lines);
   if (lastImport === -1) return null;
   lines.splice(lastImport + 1, 0, ...imports);
 
@@ -69,6 +84,18 @@ function injectWiring(source: string, imports: string[], setup: string[]): strin
   lines.splice(anchor, 0, '// Added by `morojs add`', ...setup, '');
 
   return lines.join('\n');
+}
+
+/** The `createApp(...)` call a module option asks for, as shown in the notes. */
+function appOptionCall(option: ModuleAppOption): string {
+  return `createApp({ ${option.key}: ${option.value} })`;
+}
+
+/** The same call, plus where the names its value uses are imported from. */
+function appOptionByHand(option: ModuleAppOption): string {
+  const names = option.moroImports ?? [];
+  const from = names.length ? ` (import ${names.join(', ')} from '@morojs/moro')` : '';
+  return `${appOptionCall(option)}${from}`;
 }
 
 export async function addModule(options: AddOptions): Promise<AddOutcome> {
@@ -151,7 +178,7 @@ export async function addModule(options: AddOptions): Promise<AddOutcome> {
     const current = await readFile(p, 'utf8');
     const env = blank
       ? Object.fromEntries(Object.keys(manifest.env).map(k => [k, '']))
-      : manifest.env;
+      : withGeneratedSecrets(manifest.env);
     const { content, added } = mergeEnv(current, env);
     if (added.length) {
       await writeFile(p, content);
@@ -159,19 +186,53 @@ export async function addModule(options: AddOptions): Promise<AddOutcome> {
     }
   }
 
-  // 4. Wire the app entry.
+  // 4. Wire the app entry: imports + setup lines, then any option the module
+  //    needs on the createApp(...) call.
   let wired = false;
+  const appOptions: AddOutcome['appOptions'] = [];
+  const optionNotes: string[] = [];
   const entryPath = join(projectDir, 'src', 'index.ts');
-  if (existsSync(entryPath)) {
-    const entry = await readFile(entryPath, 'utf8');
-    const updated = injectWiring(entry, manifest.wiring.imports, manifest.wiring.setup);
-    if (updated) {
-      await writeFile(entryPath, updated);
+  const entry = existsSync(entryPath) ? await readFile(entryPath, 'utf8') : undefined;
+  let updated = entry;
+  if (entry !== undefined) {
+    const withWiring = injectWiring(entry, manifest.wiring.imports, manifest.wiring.setup);
+    if (withWiring !== null) {
+      updated = withWiring;
       wired = true;
     }
   }
+  for (const option of manifest.wiring.appOptions ?? []) {
+    const edit: ReturnType<typeof applyAppOption> =
+      updated === undefined
+        ? { state: 'manual', reason: 'no-call' }
+        : applyAppOption(updated, option);
+    appOptions.push({ key: option.key, state: edit.state });
+    if (edit.state === 'added') {
+      updated = addMoroImports(edit.source, option.moroImports ?? []);
+      optionNotes.push(`src/index.ts now creates the app with ${appOptionCall(option)}.`);
+    } else if (edit.state === 'kept') {
+      // The entry's own value stays. Say so unless it already is the module's.
+      if (!edit.same) {
+        optionNotes.push(
+          `src/index.ts already passes \`${option.key}\` to createApp() and was left as it is. ` +
+            `This module is built for ${appOptionByHand(option)}: the notes below assume it.`
+        );
+      }
+    } else if (edit.reason === 'no-call') {
+      optionNotes.push(
+        `No createApp(...) call found in src/index.ts, so \`${option.key}\` was not set. ` +
+          `This module needs an app created with ${appOptionByHand(option)}.`
+      );
+    } else {
+      optionNotes.push(
+        `Could not edit the createApp(...) call in src/index.ts. ` +
+          `Create the app with ${appOptionByHand(option)}.`
+      );
+    }
+  }
+  if (updated !== undefined && updated !== entry) await writeFile(entryPath, updated);
 
-  const notes = [...(manifest.postAddNotes ?? [])];
+  const notes = [...optionNotes, ...(manifest.postAddNotes ?? [])];
   if (!wired) {
     notes.unshift(
       'Could not auto-wire your app entry. Add these lines to src/index.ts:',
@@ -186,6 +247,7 @@ export async function addModule(options: AddOptions): Promise<AddOutcome> {
     dependencies: manifest.dependencies,
     envKeys,
     wired,
+    appOptions,
     notes,
   };
 }

@@ -2,7 +2,7 @@
 // copies into a project) and prove it serves. Run via tsx so it can import the .ts
 // templates directly. The jest spawner runs it once per module:
 //   node --import tsx tests/e2e/boot-modules.mjs <module>
-import { createApp } from '@morojs/moro';
+import { createApp, SocketIOAdapter } from '@morojs/moro';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -163,7 +163,11 @@ const runners = {
     withApp(
       async () => {
         const { registerRealtime } = await import('../../templates/modules/realtime/index.js');
-        const app = await createApp({ websocket: {}, logger: false });
+        // The option `add realtime` writes into the app entry.
+        const app = await createApp({
+          websocket: { adapter: new SocketIOAdapter() },
+          logger: false,
+        });
         registerRealtime(app);
         app.get('/health', () => ({ ok: true }));
         return app;
@@ -171,6 +175,16 @@ const runners = {
       35206,
       async port => {
         check('realtime: /health 200 (ws enabled)', (await json(port, '/health')).status === 200);
+        // Socket.IO answers its own handshake path on the same port.
+        const handshake = await fetch(
+          `http://localhost:${port}/socket.io/?EIO=4&transport=polling`
+        );
+        const open = await handshake.text();
+        check(
+          'realtime: Socket.IO handshake answered',
+          handshake.status === 200 && open.startsWith('0{'),
+          `${handshake.status} ${open.slice(0, 40)}`
+        );
       }
     ),
 };

@@ -82,6 +82,8 @@ const config: DeepPartial<AppConfig> = {
   server: {
     port: Number(process.env.PORT) || 3000,
     host: process.env.HOST || 'localhost',
+    // Behind a load balancer or reverse proxy, set this: req.ip, rate limits, secure cookies and auth then see the real client and scheme. Leave it unset when the app is reached directly.
+    // trustProxy: 1,
     bodySizeLimit: '10mb',
   },
   logging: {

@@ -210,6 +210,8 @@ export const MODULE_REGISTRY: Record<string, ModuleManifest> = {
       imports: ["import { registerMyRoutes } from './modules/myfeature/index.js';"],
       // setup lines added before app.listen()
       setup: ['registerMyRoutes(app);'],
+      // optional: options merged into the entry's createApp(...) call
+      // appOptions: [{ key: 'websocket', value: '{ enabled: true }' }],
     },
     // Notes printed after `add` completes.
     postAddNotes: [
@@ -225,6 +227,16 @@ and `MODULE_NAMES` / `getModuleManifest` drive the CLI's `modules` / `add`
 commands. Look at the real `auth` and `billing` entries in `src/cli/modules.ts` as
 the reference — note how `billing`'s manifest documents that it reads `req.auth`
 and to add the `auth` module first.
+
+A feature that can only be switched on when the app is created goes in
+`wiring.appOptions`: each entry is a `key`, the source text of its `value`, and
+optionally the `@morojs/moro` exports the value uses (`moroImports`). `add`
+merges the option into the entry's `createApp(...)` call and adds the imports
+(`createApp()` becomes `createApp({ key: value })`; an object literal gets the
+key added). A call that already sets the key is never rewritten, and a call
+`add` cannot edit (a variable, a spread, no `createApp()` at all) is left alone
+with a note that says what to write. `AddOutcome.appOptions` reports which of
+the three happened. The `realtime` entry uses this for its `websocket` option.
 
 > A stack **bundles** modules at scaffold time by listing them in its registry
 > entry's `modules: [...]` (see [`src/stacks/registry.ts`](../src/stacks/registry.ts)) —

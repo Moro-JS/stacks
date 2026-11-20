@@ -12,6 +12,11 @@ import { registerAccountRoutes, sendVerificationEmail } from './account-routes.j
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function registerAuthRoutes(app: any): void {
+  // Resolve the signing secret now, at startup. In production this throws when
+  // AUTH_SECRET is missing or a placeholder, so a misconfigured deployment fails
+  // to boot instead of failing on the first login.
+  void authConfig.secret;
+
   // OAuth sign-in (GitHub / Google) — only active when provider creds are set.
   registerOAuthRoutes(app);
   // Account management: password reset, email verification, change-password, profile.
@@ -93,9 +98,9 @@ export function registerAuthRoutes(app: any): void {
     const token =
       req.auth?.isAuthenticated && req.cookies?.[authConfig.cookieName]
         ? req.cookies[authConfig.cookieName]
-        : (req.headers?.authorization?.startsWith('Bearer ')
-            ? req.headers.authorization.slice(7)
-            : undefined);
+        : req.headers?.authorization?.startsWith('Bearer ')
+          ? req.headers.authorization.slice(7)
+          : undefined;
     if (token) store.deleteSession(token);
     res.clearCookie(authConfig.cookieName, { path: '/' });
     res.clearCookie(authConfig.refreshCookieName, { path: '/' });
@@ -113,8 +118,7 @@ export function registerAuthRoutes(app: any): void {
 
   // Exchange a refresh token for a fresh access token (rotates the refresh token).
   app.post('/v1.0.0/auth/refresh', (req: any, res: any) => {
-    const refreshToken =
-      req.cookies?.[authConfig.refreshCookieName] ?? req.body?.refreshToken;
+    const refreshToken = req.cookies?.[authConfig.refreshCookieName] ?? req.body?.refreshToken;
     if (!refreshToken) {
       res.status(401);
       return { success: false, error: 'No refresh token' };
@@ -148,7 +152,10 @@ export function registerAuthRoutes(app: any): void {
       sameSite: 'lax' as const,
       path: '/',
     };
-    res.cookie(authConfig.cookieName, token, { ...cookieOpts, maxAge: authConfig.accessTtl * 1000 });
+    res.cookie(authConfig.cookieName, token, {
+      ...cookieOpts,
+      maxAge: authConfig.accessTtl * 1000,
+    });
     res.cookie(authConfig.refreshCookieName, newRefresh, {
       ...cookieOpts,
       maxAge: authConfig.refreshTtl * 1000,

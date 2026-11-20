@@ -150,7 +150,7 @@ Database driver (only for these `database.type` values):
 | `database.type` | Package | Version |
 | --- | --- | --- |
 | `postgres` / `postgresql` | `pg` | `>=8.16.3` |
-| `mysql` | `mysql2` | `>=3.14.5` |
+| `mysql` | `mysql2` | `>=3.23.1` |
 | `sqlite` | `better-sqlite3` | `>=12.2.0` |
 | `mongodb` | `mongodb` | `>=6.19.0` |
 
@@ -158,10 +158,10 @@ Email provider (only for non-`console` adapters):
 
 | `email.adapter` | Package | Version |
 | --- | --- | --- |
-| `resend` | `resend` | `>=4.0.0` |
-| `sendgrid` | `@sendgrid/mail` | `>=8.1.0` |
-| `ses` | `@aws-sdk/client-ses` | `>=3.600.0` |
-| `nodemailer` | `nodemailer` | `>=6.9.0` |
+| `resend` | `resend` | `>=6.12.3` |
+| `sendgrid` | `@sendgrid/mail` | `>=8.1.6` |
+| `ses` | `@aws-sdk/client-ses` | `>=3.974.0` |
+| `nodemailer` | `nodemailer` | `>=10.1.4` |
 
 The default profile boots with zero external services. The bundled `auth`,
 `tenancy` and `billing` modules each ship `better-sqlite3` for their own

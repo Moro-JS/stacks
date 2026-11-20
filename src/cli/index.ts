@@ -12,7 +12,7 @@ export { listStacks, describeStack, formatStackList, formatStackDescription } fr
 export { addModule } from './add.js';
 export type { AddOptions } from './add.js';
 export { MODULE_REGISTRY, MODULE_NAMES, getModuleManifest } from './modules.js';
-export type { ModuleManifest, AddOutcome } from './module-types.js';
+export type { ModuleManifest, ModuleAppOption, AddOutcome } from './module-types.js';
 export { formatModuleList } from './describe.js';
 
 export { STACK_NAMES, STACK_REGISTRY, getStackEntry, describeStacks } from '../stacks/registry.js';

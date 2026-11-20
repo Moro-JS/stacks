@@ -1,17 +1,23 @@
 // realtime module — live/collaborative features over WebSockets that you own.
-// Presence tracking, room join/leave, and message broadcast on a socket.io
-// namespace. Works out of the box single-instance (in-memory presence); scales
-// horizontally with a Redis adapter (see the note in registerRealtime).
+// Presence tracking, room join/leave, and message broadcast on a Socket.IO
+// namespace.
 //
-// NOTE: create your app with createApp({ websocket: {} }) — socket.io is
-// auto-detected by MoroJS, and `app.websocket(...)` throws at listen() if
-// websockets are not enabled. The module detects this and warns, but cannot
-// enable it for you (createApp options can't be changed after the fact).
+// This module uses the framework's Socket.IO adapter, and an app created with
+// that adapter runs on the Node.js HTTP server instead of the native engine.
+// That holds for the whole app: every HTTP route is served by the Node backend,
+// not only the WebSocket traffic.
 //
-// Wire it in your app entry:
-//   // NOTE: create your app with createApp({ websocket: {} })
+// `add realtime` writes this into your app entry:
+//   import { createApp, SocketIOAdapter } from '@morojs/moro';
 //   import { registerRealtime } from './modules/realtime/index.js';
+//   const app = await createApp({ websocket: { adapter: new SocketIOAdapter() } });
 //   registerRealtime(app);
+// The option has to be on createApp: it cannot be set once the app exists, and
+// without a `websocket` option `app.websocket(...)` makes listen() fail.
+//
+// Works out of the box single-instance (in-memory presence); scales
+// horizontally with a Socket.IO adapter that spans your instances (see the note
+// in registerRealtime).
 //
 // Override the namespace (default '/realtime') via options or REALTIME_NAMESPACE:
 //   registerRealtime(app, { namespace: '/live' });
@@ -28,10 +34,8 @@ export type { RealtimeOptions } from './config.js';
 export { realtimeConfig } from './config.js';
 
 // In-memory presence registry: roomId -> set of socket ids currently in it.
-// This is single-instance, module-level state. For multi-instance scale, install
-// `ioredis` and pass a redis adapter to `createApp({ websocket: { adapter } })`
-// so socket.io fans rooms/broadcasts out across every node — presence then lives
-// in Redis instead of this Map. See the redis-adapter note below.
+// This is single-instance, module-level state: every process has its own. See
+// the multi-instance note in registerRealtime.
 const presence = new Map<string, Set<string>>();
 
 /** Record that `socketId` joined `room`, returning the room's current members. */
@@ -67,7 +71,7 @@ function membersOf(room: string): string[] {
  * `await createApp`, before the adapter has finished its async init):
  *   1. a live WebSocket adapter, if init already finished (authoritative);
  *   2. the retained createApp options — `coreFramework.options.websocket` is the
- *      `{}` you passed when enabled, and `false` when you didn't;
+ *      object you passed when enabled, and `false` when you didn't;
  *   3. the pending `coreFramework.websocketSetupPromise` — a Promise when the
  *      framework is bringing an adapter up, `null` when it isn't.
  * We deliberately do NOT trust `getConfig().websocket.enabled`: it stays `false`
@@ -94,21 +98,19 @@ export function registerRealtime(app: any, options: RealtimeOptions = {}): void 
   const namespace = options.namespace ?? realtimeConfig.namespace;
 
   // 1. WebSockets must be enabled on the app — `app.websocket(...)` queues the
-  //    namespace and throws at listen() if no WebSocket adapter is present. We
-  //    register either way, but warn loudly so the fix (create the app with
-  //    `{ websocket: {} }`) is obvious. A module can't change createApp, so this
-  //    is a heads-up, not a self-heal.
+  //    namespace and listen() fails if the app was created without a `websocket`
+  //    option. `add realtime` puts the option into the app entry; this warning is
+  //    for an entry that lost it. It is a heads-up, not a self-heal: the option
+  //    cannot be set from here, after createApp.
   //
-  //    The authoritative signal is whether MoroJS has a WebSocket adapter wired
-  //    (socket.io is auto-detected when createApp gets `{ websocket: {} }`). The
-  //    public `getConfig().websocket.enabled` flag stays false even when the
-  //    adapter is active, so it can't be trusted on its own — we treat a present
-  //    adapter as "enabled" and only fall back to the config flag if we can't
-  //    reach the adapter accessor.
+  //    The public `getConfig().websocket.enabled` flag stays false even when an
+  //    adapter is active, so the check reads the adapter and the createApp
+  //    options instead (see isWebSocketEnabled).
   if (!isWebSocketEnabled(app)) {
     console.warn(
-      '[realtime] requires createApp({ websocket: {} }) — websockets are not ' +
-        'enabled, so app.websocket() will throw at listen(). Registering anyway.'
+      '[realtime] WebSockets are not enabled on this app, so listen() will fail. ' +
+        'Create it with createApp({ websocket: { adapter: new SocketIOAdapter() } }) ' +
+        "(SocketIOAdapter is exported by '@morojs/moro'). Registering anyway."
     );
   }
 
@@ -154,17 +156,18 @@ export function registerRealtime(app: any, options: RealtimeOptions = {}): void 
     },
   });
 
-  // 3. Multi-instance scale (optional). The presence Map above is in-memory and
-  //    single-instance. To scale horizontally:
-  //      a. `npm install ioredis`
-  //      b. build a socket.io redis adapter from realtimeConfig.redisUrl
-  //      c. pass it to createApp: createApp({ websocket: { adapter } })
-  //    socket.io then fans rooms/broadcasts across every node, and presence is
-  //    shared via Redis rather than this per-process Map.
+  // 3. Multi-instance scale (optional). Rooms and broadcasts are per process by
+  //    default. To fan them out across instances, give Socket.IO an adapter that
+  //    spans them (for example the one `@socket.io/redis-adapter` creates from
+  //    realtimeConfig.redisUrl) as a Socket.IO server option, next to the
+  //    framework adapter in createApp:
+  //      createApp({ websocket: { adapter: new SocketIOAdapter(), options: { adapter } } })
+  //    The presence Map above stays per process: keep presence in a shared store
+  //    as well if every instance must list every member.
   if (realtimeConfig.redisUrl) {
     console.info(
-      `[realtime] REDIS_URL set — pass a redis adapter to ` +
-        `createApp({ websocket: { adapter } }) to scale presence/rooms across instances.`
+      `[realtime] REDIS_URL set — pass a Socket.IO redis adapter as ` +
+        `createApp({ websocket: { options: { adapter } } }) to fan rooms out across instances.`
     );
   }
 

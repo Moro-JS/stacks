@@ -127,7 +127,7 @@ Where a **stack** scaffolds a whole app, a **module** is a single, real, *workin
 | [`tenancy`](docs/modules/tenancy.md) | **organizations + members (owner/admin/member) + email invites**, org context (`x-org-id` → `req.orgId`/`req.orgRole`), `requireOrgRole` guards, SQLite store. `orgs / orgs/:id / members / invites / invites/accept` at `/v1.0.0/orgs/*` | yes (mock-free; reads `req.auth` — add `auth` first) |
 | [`jobs`](docs/modules/jobs.md) | a named **queue + processor + recurring scheduled job** with retry/circuit‑breaker, `memory`/Bull/RabbitMQ/SQS/Kafka adapters. Demo `POST /v1.0.0/jobs/enqueue` (202 `{ queued: true }`) | yes (`memory` adapter, in‑process) |
 | [`graphql`](docs/modules/graphql.md) | a type‑safe **GraphQL endpoint** (graphql‑js schema, graphql‑jit acceleration, auth‑aware context) served GET + POST at `/v1.0.0/graphql`. Wire it with `await registerGraphql(app)` | yes (serves an example schema) |
-| [`realtime`](docs/modules/realtime.md) | a socket.io **WebSocket namespace** with presence + rooms + broadcast (`join`/`leave`/`message`/`presence`) at `/realtime`. Requires `createApp({ websocket: {} })` | yes (single‑instance, in‑memory presence) |
+| [`realtime`](docs/modules/realtime.md) | a socket.io **WebSocket namespace** with presence + rooms + broadcast (`join`/`leave`/`message`/`presence`) at `/realtime`. Uses the Socket.IO adapter (`add` writes `createApp({ websocket: { adapter: new SocketIOAdapter() } })`), which runs the whole app, every HTTP route included, on the Node.js HTTP server instead of the native engine | yes (single‑instance, in‑memory presence) |
 
 ```bash
 npx morojs-stacks add auth      # or: morojs-cli add auth

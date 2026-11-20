@@ -68,7 +68,7 @@ export const saasStack = defineStack<SaasStackOptions, SaasStackConfig>({
     const dbDriver: Record<string, { name: string; version: string }> = {
       postgres: { name: 'pg', version: '>=8.16.3' },
       postgresql: { name: 'pg', version: '>=8.16.3' },
-      mysql: { name: 'mysql2', version: '>=3.14.5' },
+      mysql: { name: 'mysql2', version: '>=3.23.1' },
       sqlite: { name: 'better-sqlite3', version: '>=12.2.0' },
       mongodb: { name: 'mongodb', version: '>=6.19.0' },
     };
@@ -77,10 +77,10 @@ export const saasStack = defineStack<SaasStackOptions, SaasStackConfig>({
 
     const mailDriver: Record<SaasMailAdapter, { name: string; version: string } | null> = {
       console: null,
-      resend: { name: 'resend', version: '>=4.0.0' },
-      sendgrid: { name: '@sendgrid/mail', version: '>=8.1.0' },
-      ses: { name: '@aws-sdk/client-ses', version: '>=3.600.0' },
-      nodemailer: { name: 'nodemailer', version: '>=6.9.0' },
+      resend: { name: 'resend', version: '>=6.12.3' },
+      sendgrid: { name: '@sendgrid/mail', version: '>=8.1.6' },
+      ses: { name: '@aws-sdk/client-ses', version: '>=3.974.0' },
+      nodemailer: { name: 'nodemailer', version: '>=10.1.4' },
     };
     const mail = mailDriver[config.email.adapter];
     if (mail) deps.push({ ...mail, reason: `Email provider (${config.email.adapter})` });

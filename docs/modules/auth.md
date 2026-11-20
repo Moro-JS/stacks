@@ -173,7 +173,7 @@ src/modules/auth/
 
 | Key | Default | Purpose |
 |---|---|---|
-| `AUTH_SECRET` | dev fallback (with warning) | JWT signing secret — **set before production** (falls back to `JWT_SECRET`) |
+| `AUTH_SECRET` | dev fallback (with warning); **none in production** | JWT signing secret (falls back to `JWT_SECRET`). Required when `NODE_ENV=production`: the module throws at startup if it is unset or still a placeholder |
 | `JWT_EXPIRES_IN` | `1h` | Access token lifetime |
 | `JWT_REFRESH_EXPIRES_IN` | `7d` | Refresh token lifetime |
 | `AUTH_DB_FILE` | `./data/auth.db` | SQLite store location |
@@ -187,4 +187,4 @@ src/modules/auth/
 - **Database**: the module ships a self-contained SQLite store (users + sessions + accounts) so it works immediately. For production, point `AUTH_DB_FILE` at a durable volume, or replace `store.ts` with your own DB layer (the rest of the module only depends on the `store` interface).
 - **OAuth**: GitHub/Google sign-in is built in and owned (no external dependency) — just set the provider creds + `APP_URL`. See [OAuth (GitHub / Google)](#oauth-github--google) above.
 - **Email**: reset/verification emails print to the console by default. Wire a real transport with `setAuthMailer(...)` at startup (see [Account management](#account-management)). Set `APP_URL` so the links in those emails point at your app.
-- **Secret**: set a long random `AUTH_SECRET`. Without it, a dev fallback is used and a warning is logged.
+- **Secret**: set a long random `AUTH_SECRET` (e.g. `openssl rand -hex 32`). In development a missing secret falls back to a dev value and logs a warning. With `NODE_ENV=production` there is no fallback: `registerAuthRoutes(app)` throws at startup when the secret is unset or still a placeholder.

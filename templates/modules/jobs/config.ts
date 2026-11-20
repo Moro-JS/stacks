@@ -136,6 +136,6 @@ export const QUEUE_ADAPTER_DEPS: Record<JobsQueueAdapter, { name: string; versio
     { name: 'ioredis', version: '>=5.7.0' },
   ],
   rabbitmq: [{ name: 'amqplib', version: '>=0.10.9' }],
-  sqs: [{ name: '@aws-sdk/client-sqs', version: '>=3.927.0' }],
+  sqs: [{ name: '@aws-sdk/client-sqs', version: '>=3.974.0' }],
   kafka: [{ name: 'kafkajs', version: '>=2.2.4' }],
 };

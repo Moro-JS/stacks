@@ -7,6 +7,8 @@ import { fileURLToPath } from 'node:url';
 import { planScaffold, scaffoldStack } from '../../src/cli/scaffold.js';
 import { ejectStack } from '../../src/cli/eject.js';
 import { STACK_NAMES } from '../../src/stacks/registry.js';
+import { saasStack } from '../../src/stacks/saas/index.js';
+import { belowFrameworkPeers, floorIsWithin } from './peer-ranges.js';
 
 const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const sourceRoot = join(packageRoot, 'src', 'stacks');
@@ -32,6 +34,37 @@ describe('planScaffold', () => {
     }
   });
 
+  test('node entrypoints load .env first; serverless entrypoints do not', () => {
+    for (const stack of STACK_NAMES) {
+      const plan = planScaffold({ projectName: 'demo', stack });
+      const index = plan.files.find(f => f.path === 'src/index.ts')!.content;
+      const imports = index.split('\n').filter(line => line.startsWith('import '));
+      // First import, so modules that read process.env while loading see .env
+      expect(imports[0]).toBe("import 'dotenv/config';");
+      expect(plan.dependencies['dotenv']).toBeDefined();
+      const pkg = JSON.parse(plan.files.find(f => f.path === 'package.json')!.content);
+      expect(pkg.dependencies.dotenv).toBeDefined();
+    }
+
+    for (const runtime of ['vercel-edge', 'cloudflare-workers', 'aws-lambda'] as const) {
+      const plan = planScaffold({ projectName: 'demo', stack: 'edge', runtime });
+      const index = plan.files.find(f => f.path === 'src/index.ts')!.content;
+      expect(index).not.toContain('dotenv');
+      expect(plan.dependencies['dotenv']).toBeUndefined();
+    }
+  });
+
+  test('moro.config.ts offers trustProxy as a commented line and sets no value', () => {
+    for (const stack of STACK_NAMES) {
+      const plan = planScaffold({ projectName: 'demo', stack });
+      const config = plan.files.find(f => f.path === 'moro.config.ts')!.content;
+      expect(config).toMatch(
+        /host: [^\n]+\n\s+\/\/ Behind a load balancer or reverse proxy, set this: [^\n]+\n\s+\/\/ trustProxy: 1,\n/
+      );
+      expect(config).not.toMatch(/^\s*trustProxy:/m);
+    }
+  });
+
   test('database selection pulls the right driver', () => {
     const pg = planScaffold({ projectName: 'demo', stack: 'saas', database: 'postgres' });
     expect(pg.dependencies['pg']).toBeDefined();
@@ -40,8 +73,43 @@ describe('planScaffold', () => {
     expect(mysql.dependencies['mysql2']).toBeDefined();
   });
 
+  test('every generated dependency range starts inside the framework peer range', () => {
+    const databases = ['none', 'postgres', 'mysql', 'sqlite', 'mongodb'] as const;
+    for (const stack of STACK_NAMES) {
+      for (const database of databases) {
+        const plan = planScaffold({ projectName: 'demo', stack, database });
+        expect(belowFrameworkPeers({ ...plan.dependencies, ...plan.devDependencies })).toEqual([]);
+      }
+    }
+  });
+
+  test('generated projects depend on a zod release without the collection-size memory problem', () => {
+    for (const stack of STACK_NAMES) {
+      const plan = planScaffold({ projectName: 'demo', stack });
+      expect(plan.dependencies.zod).toMatch(/^\^4\./);
+      expect(floorIsWithin(plan.dependencies.zod, '>=4.6.6')).toBe(true);
+    }
+  });
+
   test('unknown stack throws a helpful error', () => {
     expect(() => planScaffold({ projectName: 'demo', stack: 'nope' })).toThrow(/Unknown stack/);
+  });
+});
+
+describe('saas preset peer dependencies', () => {
+  test('every database and mail driver range starts inside the framework peer range', () => {
+    const databases = ['postgres', 'postgresql', 'mysql', 'sqlite', 'mongodb'];
+    const mailAdapters = ['console', 'resend', 'sendgrid', 'ses', 'nodemailer'] as const;
+    for (const type of databases) {
+      for (const adapter of mailAdapters) {
+        const described = saasStack({
+          database: { type, connection: {} },
+          email: { adapter },
+        } as any).describe();
+        const ranges = Object.fromEntries(described.peerDependencies.map(p => [p.name, p.version]));
+        expect(belowFrameworkPeers(ranges)).toEqual([]);
+      }
+    }
   });
 });
 

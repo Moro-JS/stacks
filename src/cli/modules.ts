@@ -16,6 +16,7 @@ export const MODULE_REGISTRY: Record<string, ModuleManifest> = {
       '@types/better-sqlite3': '^7.6.11',
     },
     env: {
+      // Replaced with a generated value when written to .env (see add.ts)
       AUTH_SECRET: 'change-me-to-a-long-random-string',
       JWT_EXPIRES_IN: '1h',
       JWT_REFRESH_EXPIRES_IN: '7d',
@@ -156,10 +157,23 @@ export const MODULE_REGISTRY: Record<string, ModuleManifest> = {
     wiring: {
       imports: ["import { registerRealtime } from './modules/realtime/index.js';"],
       setup: ['registerRealtime(app);'],
+      // The namespace speaks the Socket.IO protocol, so the app is created with the
+      // framework's Socket.IO adapter. Without a `websocket` option listen() fails,
+      // and a bare `websocket: {}` selects the native engine's plain-WebSocket
+      // framing, which a Socket.IO client cannot connect to.
+      appOptions: [
+        {
+          key: 'websocket',
+          value: '{ adapter: new SocketIOAdapter() }',
+          moroImports: ['SocketIOAdapter'],
+        },
+      ],
     },
     postAddNotes: [
-      'IMPORTANT: create your app with createApp({ websocket: {} }) — socket.io is auto-detected; the namespace needs WebSockets enabled.',
-      'Provides join/leave/message/presence on the /realtime namespace. For multi-instance scale, install ioredis, set REDIS_URL, and pass a redis adapter to createApp({ websocket: { adapter } }).',
+      'This module uses the Socket.IO adapter. An app created with it runs on the Node.js HTTP server instead of the native engine: every HTTP route of the app is served by the Node backend, not only the WebSocket traffic.',
+      'Serves a Socket.IO namespace at /realtime with acknowledged join / leave / message / presence events. Connect with socket.io-client: io("http://localhost:3000/realtime").',
+      'It needs a listening server (app.listen()): a serverless entry (createAppEdge / createAppWorker / createAppLambda) cannot serve it.',
+      'Presence and rooms are in-memory, per process. To fan rooms out across instances, pass a Socket.IO adapter (for example from @socket.io/redis-adapter) as createApp({ websocket: { options: { adapter } } }).',
     ],
   },
 };

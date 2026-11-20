@@ -3,6 +3,10 @@
 // (createAppEdge / createAppWorker / createAppLambda / createApp) and exports a
 // handler (or listens, on node). Includes a cache-usage example and a node e2e test.
 import type { ScaffoldContext, ScaffoldResult } from '../../cli/types.js';
+import { VERSIONS } from '../../cli/versions.js';
+
+/** Runtimes whose entrypoint exports a handler; the platform supplies their environment. */
+const SERVERLESS_RUNTIMES = new Set(['vercel-edge', 'cloudflare-workers', 'aws-lambda']);
 
 /**
  * Per-runtime entrypoint. Serverless runtimes export a handler instead of calling
@@ -64,7 +68,10 @@ export const handler = app.getHandler();
 
     default:
       // node (and any unrecognised target) — bind a port for local dev/test.
-      return `import { createApp } from '@morojs/moro';
+      return `// Load .env before anything else reads process.env (a no-op when the file is
+// absent, e.g. in production where the platform sets the variables).
+import 'dotenv/config';
+import { createApp } from '@morojs/moro';
 import { edgeStack, logRoutes } from '@morojs/stacks';
 
 // Node runtime (dev/test) — the edge stack runs unchanged here. Deploy with
@@ -155,9 +162,10 @@ export function edgeTemplate(ctx: ScaffoldContext): ScaffoldResult {
       { path: 'src/cache-example.ts', content: cacheExampleTs() },
       { path: 'tests/edge.test.ts', content: edgeTestTs(ctx) },
     ],
-    // No runtime deps — the edge stack uses only the framework. Platform KV
-    // bindings are configured at deploy time, not installed from npm.
-    dependencies: {},
+    // The edge stack uses only the framework. Platform KV bindings are
+    // configured at deploy time, not installed from npm. The node entrypoint
+    // also loads .env, so it alone depends on dotenv.
+    dependencies: SERVERLESS_RUNTIMES.has(ctx.runtime as string) ? {} : { dotenv: VERSIONS.dotenv },
     devDependencies: {},
     scripts: {},
     env: {
