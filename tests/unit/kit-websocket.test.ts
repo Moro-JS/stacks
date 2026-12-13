@@ -7,12 +7,12 @@ import {
   type Stack,
 } from '../../src/kit/index.js';
 
-// Node 22 added a built-in WebSocket client. On Node 20 the `ws` package stands in: it has the
-// same browser-style interface for everything used here. The name is a variable so the import is
-// resolved at run time only.
+// The client is the `ws` package on every Node version. Node's built-in client differs between
+// releases in what it does with a refused upgrade (no close event on some, a second attempt on
+// others), and Node 20 has none; these tests are about the server. The name is a variable so the
+// import is resolved at run time only.
 const wsPackage = 'ws';
-const WebSocketClient: typeof WebSocket =
-  globalThis.WebSocket ?? ((await import(wsPackage)).default as typeof WebSocket);
+const WebSocketClient = (await import(wsPackage)).default as typeof WebSocket;
 
 // Ports 36710-36719 belong to this file.
 let nextPort = 36710;
@@ -112,9 +112,7 @@ describe('ctx.onUpgrade', () => {
     expect(await connect(port, '/api/realtime/ws')).toBe('open');
     expect(await connect(port, '/api/realtime/ws?deny=1')).toBe('refused');
     expect(await connect(port, '/api/realtime/open')).toBe('open');
-    // The hook runs once for each upgrade request. Node's own WebSocket client sends a refused
-    // (401) upgrade a second time on newer versions, so the paths are compared, not the count.
-    expect([...new Set(seen)]).toEqual(['/api/realtime/ws', '/api/realtime/ws?deny=1']);
+    expect(seen).toEqual(['/api/realtime/ws', '/api/realtime/ws?deny=1']);
   });
 
   test('a hook that throws refuses the upgrade', async () => {
