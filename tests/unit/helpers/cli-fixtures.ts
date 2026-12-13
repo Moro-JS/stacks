@@ -130,7 +130,7 @@ import { readFile } from 'node:fs/promises';
 import { createServer, type Server } from 'node:http';
 import { resolve as resolvePath } from 'node:path';
 
-/** Serves `dir` over HTTP on the first free port from `start` (tests use 36400-36449). */
+/** Serves `dir` over HTTP on the first free port from `start` (tests use 26400-26449). */
 export async function serveDir(
   dir: string,
   start: number

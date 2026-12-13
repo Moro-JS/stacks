@@ -9,8 +9,8 @@ import {
   type StackSession,
 } from '../../src/kit/index.js';
 
-// Ports 36700-36709 belong to this file.
-let nextPort = 36700;
+// Ports 26700-26709 belong to this file.
+let nextPort = 26700;
 
 const roles = {
   owner: ['*'],

@@ -12,8 +12,8 @@ import {
   type Stack,
 } from '../../src/kit/index.js';
 
-// Ports 36280-36289 belong to this file.
-let nextPort = 36280;
+// Ports 26280-26289 belong to this file.
+let nextPort = 26280;
 
 const roles = {
   owner: ['*'],

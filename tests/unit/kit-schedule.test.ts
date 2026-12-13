@@ -280,7 +280,7 @@ describe('ctx.job in a worker stack', () => {
     license: 'MIT',
   };
 
-  // Ports 36290-36299 belong to the stack tests in this file.
+  // Ports 26290-26299 belong to the stack tests in this file.
   test('runs the handler on every tick, and not in the api process', async () => {
     const time = createManualTime(Date.parse('2026-03-01T10:00:10Z'));
     const queue = createMemoryQueue({ now: time.now, timers: time.timers });
@@ -316,11 +316,11 @@ describe('ctx.job in a worker stack', () => {
         time,
       });
     const api = await make('api');
-    await api.listen(36290);
+    await api.listen(26290);
     await time.advance(120_000);
     expect(ticks).toEqual([]);
     const worker = await make('worker');
-    await worker.listen(36291);
+    await worker.listen(26291);
     await time.advance(120_000);
     expect(ticks).toEqual([
       '2026-03-01T10:02:00.000Z',

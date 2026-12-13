@@ -310,7 +310,7 @@ describe('resolveModule', () => {
 
   test('over HTTP: registry location and a direct payload URL', async () => {
     const { out } = await builtFixture();
-    const served = await serveDir(out, 36400);
+    const served = await serveDir(out, 26400);
     try {
       const ctx = { registries: { default: served.url }, cwd: process.cwd() };
       const byName = await resolveModule('fx-notes', ctx);
