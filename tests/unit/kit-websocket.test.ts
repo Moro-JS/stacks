@@ -7,6 +7,13 @@ import {
   type Stack,
 } from '../../src/kit/index.js';
 
+// Node 22 added a built-in WebSocket client. On Node 20 the `ws` package stands in: it has the
+// same browser-style interface for everything used here. The name is a variable so the import is
+// resolved at run time only.
+const wsPackage = 'ws';
+const WebSocketClient: typeof WebSocket =
+  globalThis.WebSocket ?? ((await import(wsPackage)).default as typeof WebSocket);
+
 // Ports 36710-36719 belong to this file.
 let nextPort = 36710;
 
@@ -56,7 +63,7 @@ async function serve(
 // 'open' when the handshake succeeds; 'refused' when the socket closes without ever opening.
 const connect = (port: number, path: string) =>
   new Promise<'open' | 'refused'>(resolve => {
-    const ws = new WebSocket(`ws://127.0.0.1:${port}${path}`);
+    const ws = new WebSocketClient(`ws://127.0.0.1:${port}${path}`);
     let opened = false;
     ws.onopen = () => {
       opened = true;
@@ -158,7 +165,7 @@ describe('the WebSocket message cap', () => {
   // The reply to one frame, or 'closed' when the server drops the connection instead.
   const send = (port: number, size: number) =>
     new Promise<string>(resolve => {
-      const ws = new WebSocket(`ws://localhost:${port}/api/realtime/ws`);
+      const ws = new WebSocketClient(`ws://localhost:${port}/api/realtime/ws`);
       const timer = setTimeout(() => (ws.close(), resolve('silent')), 3000);
       ws.onopen = () => ws.send('x'.repeat(size));
       ws.onmessage = e => (clearTimeout(timer), ws.close(), resolve(String(e.data)));
