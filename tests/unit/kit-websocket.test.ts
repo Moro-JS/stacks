@@ -56,7 +56,9 @@ async function serve(
 // 'open' when the handshake succeeds; 'refused' when the socket closes without ever opening.
 const connect = (port: number, path: string) =>
   new Promise<'open' | 'refused'>(resolve => {
-    const ws = new WebSocket(`ws://localhost:${port}${path}`);
+    // One address, not a name: a client given `localhost` may try the upgrade again on the other
+    // address family after a refusal, and the hook would then be counted twice.
+    const ws = new WebSocket(`ws://127.0.0.1:${port}${path}`);
     let opened = false;
     ws.onopen = () => {
       opened = true;

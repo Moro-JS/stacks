@@ -639,7 +639,10 @@ for (const target of targets) {
 
       if (target.dialect === 'sqlite') {
         // A file the process cannot create: opening fails straight away rather than at first use.
-        await assert.rejects(async () => mod.ping(mod.createDb('file:/proc/none/x/app.db').db));
+        // A path below a regular file cannot be created on any platform.
+        const blocker = join(root, 'tests/.tmp/sqlite-data/not-a-directory');
+        await writeFile(blocker, '');
+        await assert.rejects(async () => mod.ping(mod.createDb(`file:${blocker}/x/app.db`).db));
         return;
       }
       const unreachable = mod.createDb(target.url.replace(/:\d+\//, ':1/'));
