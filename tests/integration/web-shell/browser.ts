@@ -648,7 +648,8 @@ export const browserChecks: BrowserCheck[] = [
         }).observe({ type: 'paint', buffered: true });
       `);
       const root = () => page.locator('html');
-      const isDark = async () => ((await root().getAttribute('class')) ?? '').split(/\s+/).includes('dark');
+      const isDark = async () =>
+        ((await root().getAttribute('class')) ?? '').split(/\s+/).includes('dark');
       // The pixel the browser paints for the page background (the colour may be written in oklch).
       const luminance = async () =>
         (await page.evaluate(`(() => {
@@ -679,18 +680,27 @@ export const browserChecks: BrowserCheck[] = [
       await choose('Dark');
       await page.waitForFunction("document.documentElement.classList.contains('dark')");
       check(await dark(), 'dark did not apply');
-      check((await stored()) === 'dark', `the stored choice is ${String(await stored())}, expected dark`);
+      check(
+        (await stored()) === 'dark',
+        `the stored choice is ${String(await stored())}, expected dark`
+      );
       // The root layout does not force a scheme on the server; next-themes sets it in the browser.
       const raw = await (
         await fetch(`${env.web}/`, { headers: { cookie: `test_user=${cookieValue(MIA)}` } })
       ).text();
       check(!/<html[^>]*class="[^"]*dark/.test(raw), 'the server forced a scheme nobody chose');
-      check(raw.includes('localStorage'), 'the page carries no script that applies the stored scheme');
+      check(
+        raw.includes('localStorage'),
+        'the page carries no script that applies the stored scheme'
+      );
 
       await page.reload();
       await dashboardSeen(page, MIA.name, 'dashboard after reload');
       check(await isDark(), 'dark did not survive a reload');
-      const changes = (await page.evaluate('window.__themeChanges')) as { at: number; cls: string }[];
+      const changes = (await page.evaluate('window.__themeChanges')) as {
+        at: number;
+        cls: string;
+      }[];
       const firstPaint = (await page.evaluate('window.__firstPaint')) as number | null;
       // Hydration may write the same class again; what matters is when "dark" first appeared.
       const firstDark = changes.find(c => c.cls.split(/\s+/).includes('dark'));
