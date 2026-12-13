@@ -1,0 +1,110 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# Local-only suites, not run here: cli-project, web-*, saas-e2e, k3s and the
+# module harness (npm run test:gate, test:shell, test:saas, test:modules). They
+# use checkouts of @morojs/moro and @morojs/client that sit next to this
+# repository (absolute or ../ paths), and the k3s suite needs a cluster, so
+# they cannot run on a plain runner yet.
+
+jobs:
+  test:
+    name: Typecheck, lint, test, build (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [20, 22, 24]
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+
+      - name: Setup Node.js ${{ matrix.node }}
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version: ${{ matrix.node }}
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      # Built first: some unit tests run against dist/.
+      - name: Build
+        run: npm run build
+
+      - name: Unit tests
+        run: npm run test:unit
+
+      - name: Registry build smoke check
+        run: |
+          OUT="$(mktemp -d)"
+          node bin/stacks.js registry build --from registry --out "${OUT}" | tee "${RUNNER_TEMP}/registry-build.txt"
+          rm -rf "${OUT}"
+          grep -q '16 modules and 2 stacks' "${RUNNER_TEMP}/registry-build.txt"
+
+      - name: Pack dry-run
+        run: npm pack --dry-run
+
+  # The database suites that need nothing outside this repository. The service
+  # containers match tests/integration/compose.yaml: same images, ports and
+  # credentials.
+  integration:
+    name: Database integration tests (Node 22)
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: stack
+          POSTGRES_PASSWORD: stack
+          POSTGRES_DB: stack
+        ports:
+          - 55432:5432
+        options: >-
+          --health-cmd "pg_isready -U stack -d stack"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: stack
+          MYSQL_DATABASE: stack
+        ports:
+          - 53306:3306
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -uroot -pstack --silent"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 60
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version: 22
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Integration tests
+        run: npx tsx --test tests/integration/db-package.itest.ts tests/integration/declared-renames.itest.ts tests/integration/sqlite-additive-migration.itest.ts

@@ -1,0 +1,61 @@
+{
+  "name": "queue-db",
+  "version": "1.0.0",
+  "kind": "provider",
+  "slot": "queue",
+  "description": "Background jobs in the project database, claimed with SKIP LOCKED.",
+  "stacks": "^1.0.0",
+  "provides": ["queue"],
+  "requires": ["db"],
+  "optional": ["identity"],
+  "databases": ["postgres", "mysql", "sqlite"],
+  "env": {
+    "QUEUE_DB_POLL_MS": {
+      "default": "1000",
+      "description": "How often a worker looks for jobs while there is work"
+    },
+    "QUEUE_DB_IDLE_POLL_MS": {
+      "default": "5000",
+      "description": "How often a worker looks for jobs while idle"
+    },
+    "QUEUE_DB_LEASE_MS": {
+      "default": "60000",
+      "description": "How long a claimed job is held before another worker may take it (at least 5000)"
+    },
+    "QUEUE_DB_KEEP_DONE_HOURS": {
+      "default": "24",
+      "description": "How long finished jobs are kept before the hourly cleanup deletes them"
+    },
+    "QUEUE_DB_KEEP_FAILED_HOURS": {
+      "default": "168",
+      "description": "How long failed jobs are kept for inspection before the hourly cleanup deletes them"
+    }
+  },
+  "platformPermissions": ["jobs:read", "jobs:manage"],
+  "defaultRoles": {
+    "operator": ["jobs:read", "jobs:manage"]
+  },
+  "dependencies": {
+    "contract": {},
+    "server": {},
+    "web": {
+      "zod": "^4.1.8"
+    },
+    "host": {}
+  },
+  "server": {
+    "entry": "./server/index.ts",
+    "tables": "./server/tables.ts",
+    "runs": ["api", "worker", "realtime"]
+  },
+  "web": {
+    "next": {
+      "register": "./web/register.ts",
+      "routes": {
+        "/settings/jobs": "./web/pages/jobs.tsx"
+      }
+    }
+  },
+  "publisher": "morojs",
+  "license": "MIT"
+}

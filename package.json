@@ -1,7 +1,7 @@
 {
   "name": "@morojs/stacks",
-  "version": "0.1.0",
-  "description": "Curated, end-to-end-tested MoroJS starter stacks (api, saas, edge) plus addable functional modules (auth, billing, tenancy, jobs, graphql, realtime) you own.",
+  "version": "1.0.0",
+  "description": "A full-stack, module-based platform on MoroJS: portable modules with their own API, tables and UI, on the database you choose.",
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -14,6 +14,22 @@
       "types": "./dist/cli/index.d.ts",
       "import": "./dist/cli/index.js"
     },
+    "./kit": {
+      "types": "./dist/kit/index.d.ts",
+      "import": "./dist/kit/index.js"
+    },
+    "./codegen": {
+      "types": "./dist/codegen/drizzle/index.d.ts",
+      "import": "./dist/codegen/drizzle/index.js"
+    },
+    "./web": {
+      "types": "./dist/web/index.d.ts",
+      "import": "./dist/web/index.js"
+    },
+    "./web/react": {
+      "types": "./dist/web/react/index.d.ts",
+      "import": "./dist/web/react/index.js"
+    },
     "./package.json": "./package.json"
   },
   "bin": {
@@ -23,40 +39,51 @@
     "build": "tsc -p tsconfig.build.json",
     "dev": "tsc -p tsconfig.build.json --watch",
     "clean": "rm -rf dist",
+    "prepare-release": "bash scripts/prepare-release.sh",
+    "publish-release": "bash scripts/publish-release.sh",
+    "release": "npm run prepare-release && npm run publish-release",
     "prepublishOnly": "npm run build",
     "typecheck": "tsc --noEmit",
     "pretest": "npm run build",
     "pretest:ci": "npm run build",
     "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand --detectOpenHandles",
     "test:unit": "node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand --testPathPatterns=unit",
-    "test:e2e": "node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand --testPathPatterns=e2e --testTimeout=30000",
     "test:ci": "node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand --coverage --ci --forceExit",
-    "lint": "eslint src --ext .ts",
-    "lint:fix": "eslint src --ext .ts --fix",
-    "format": "prettier --write \"src/**/*.ts\" \"tests/**/*.ts\"",
-    "format:check": "prettier --check \"src/**/*.ts\" \"tests/**/*.ts\"",
-    "validate": "npm run typecheck && npm run lint && npm run format:check && npm run test:ci"
+    "lint": "eslint src",
+    "lint:fix": "eslint src --fix",
+    "format": "prettier --write \"src/**/*.{ts,tsx}\" \"tests/**/*.ts\"",
+    "format:check": "prettier --check \"src/**/*.{ts,tsx}\" \"tests/**/*.ts\"",
+    "validate": "npm run typecheck && npm run lint && npm run format:check && npm run test:ci",
+    "db:up": "docker compose -f tests/integration/compose.yaml up -d --wait",
+    "db:down": "docker compose -f tests/integration/compose.yaml down",
+    "test:integration": "tsx --test tests/integration/db-package.itest.ts",
+    "test:modules": "tsx tests/integration/module-harness/run.ts --module auth,tenancy,billing,queue-db --dialect sqlite",
+    "test:gate": "tsx tests/integration/cli-project/run.ts --pm pnpm --dialect sqlite",
+    "test:shell": "tsx tests/integration/web-shell/run.ts --pm pnpm --dialect sqlite",
+    "test:saas": "tsx tests/integration/saas-e2e/run.ts --pm pnpm --dialect sqlite",
+    "check:temp": "tsx tests/integration/_lib/check-temp.ts"
   },
   "keywords": [
     "morojs",
     "moro",
     "stacks",
-    "starter",
-    "scaffold",
-    "preset",
+    "full-stack",
+    "modules",
     "saas",
     "auth",
-    "api",
+    "multi-tenant",
+    "billing",
     "realtime",
-    "graphql",
-    "jobs",
-    "edge",
-    "framework",
-    "typescript",
-    "boilerplate"
+    "drizzle",
+    "nextjs",
+    "kubernetes",
+    "typescript"
   ],
   "author": "Moro Framework Team",
   "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  },
   "homepage": "https://morojs.com",
   "repository": {
     "type": "git",
@@ -69,91 +96,53 @@
     "node": ">=20.0.0"
   },
   "peerDependencies": {
-    "@morojs/moro": ">=1.7.0"
+    "@morojs/moro": ">=1.7.0",
+    "react": ">=18"
   },
   "peerDependenciesMeta": {
-    "@pothos/core": {
-      "optional": true
-    },
-    "@sendgrid/mail": {
-      "optional": true
-    },
-    "better-auth": {
-      "optional": true
-    },
-    "better-sqlite3": {
-      "optional": true
-    },
-    "bullmq": {
-      "optional": true
-    },
-    "dataloader": {
-      "optional": true
-    },
-    "drizzle-orm": {
-      "optional": true
-    },
-    "graphql": {
-      "optional": true
-    },
-    "graphql-jit": {
-      "optional": true
-    },
-    "ioredis": {
-      "optional": true
-    },
-    "mongodb": {
-      "optional": true
-    },
-    "mysql2": {
-      "optional": true
-    },
-    "nodemailer": {
-      "optional": true
-    },
-    "pg": {
-      "optional": true
-    },
-    "resend": {
-      "optional": true
-    },
-    "socket.io": {
-      "optional": true
-    },
-    "swagger-ui-dist": {
-      "optional": true
-    },
-    "ws": {
-      "optional": true
-    },
-    "zod": {
+    "react": {
       "optional": true
     }
   },
   "devDependencies": {
     "@eslint/js": "^9.18.0",
     "@jest/globals": "^30.1.2",
-    "@morojs/moro": "file:../MoroJS",
+    "@libsql/client": "^0.18.0",
+    "@morojs/moro": "^1.9.5",
     "@pothos/core": "^4.10.0",
     "@types/better-sqlite3": "^7.6.13",
     "@types/jest": "^30.0.0",
     "@types/node": "^24.3.1",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@types/semver": "^7.8.0",
     "@typescript-eslint/eslint-plugin": "^8.18.2",
     "@typescript-eslint/parser": "^8.18.2",
+    "aws4fetch": "^1.0.20",
+    "better-auth": "^1.7.30",
     "better-sqlite3": "^12.2.0",
     "dataloader": "^2.2.3",
+    "drizzle-kit": "^0.31.11",
+    "drizzle-orm": "^0.45.4",
     "eslint": "^9.35.0",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-prettier": "^5.2.1",
     "graphql": "^16.12.0",
     "graphql-jit": "^0.8.7",
     "jest": "^30.1.3",
+    "mysql2": "^3.26.6",
+    "pg": "^8.23.1",
+    "playwright": "^1.66.0",
     "prettier": "^3.4.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "socket.io": "^4.8.1",
     "swagger-ui-dist": "^5.28.1",
     "ts-jest": "^29.4.1",
     "tsx": "^4.20.0",
     "typescript": "^5.9.2",
+    "vitest": "^4.1.12",
     "ws": "^8.18.3",
     "zod": "^4.1.8"
   },
@@ -164,11 +153,18 @@
     }
   },
   "files": [
-    "dist/**/*",
-    "src/**/*",
-    "templates/**/*",
-    "bin/**/*",
+    "dist",
+    "templates",
+    "registry",
+    "bin",
     "README.md",
     "LICENSE"
-  ]
+  ],
+  "dependencies": {
+    "diff": "^8.0.4",
+    "esbuild": "^0.28.1",
+    "jiti": "^2.7.0",
+    "semver": "^7.8.6",
+    "zod": "^4.1.8"
+  }
 }

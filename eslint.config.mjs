@@ -7,7 +7,7 @@ import prettierConfig from 'eslint-config-prettier';
 export default [
   js.configs.recommended,
   {
-    files: ['src/**/*.ts'],
+    files: ['src/**/*.ts', 'src/**/*.tsx'],
     ignores: ['src/**/*.d.ts', 'src/**/*.js', 'dist/**/*', 'tests/**/*'],
     languageOptions: {
       parser: typescriptParser,
@@ -48,6 +48,9 @@ export default [
       '@typescript-eslint/no-non-null-assertion': 'warn',
       '@typescript-eslint/no-require-imports': 'off',
       'no-console': 'off',
+      // TypeScript already reports undefined names, and knows the platform globals this rule
+      // does not (TextDecoder, Response, ...).
+      'no-undef': 'off',
       'no-debugger': 'error',
       'prefer-const': 'error',
       'no-var': 'error',

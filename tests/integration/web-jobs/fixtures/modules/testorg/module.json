@@ -1,0 +1,12 @@
+{
+  "name": "testorg",
+  "version": "1.0.0",
+  "kind": "feature",
+  "description": "An organisation role from a cookie, so a proof can be an organisation owner without any platform role.",
+  "stacks": "^1.0.0",
+  "provides": ["tenant"],
+  "dependencies": { "contract": {}, "server": {}, "web": {}, "host": {} },
+  "server": { "entry": "./server/index.ts", "runs": ["api"] },
+  "publisher": "morojs",
+  "license": "MIT"
+}

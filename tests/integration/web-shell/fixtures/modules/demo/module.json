@@ -1,0 +1,44 @@
+{
+  "name": "demo",
+  "version": "1.0.0",
+  "kind": "feature",
+  "description": "A small list, a permission and the web pieces that show it.",
+  "stacks": "^1.0.0",
+  "requires": ["db", "identity"],
+  "databases": ["postgres", "mysql", "sqlite"],
+  "permissions": ["demo:admin"],
+  "dependencies": {
+    "contract": {},
+    "server": {},
+    "web": {},
+    "host": {}
+  },
+  "server": {
+    "entry": "./server/index.ts",
+    "tables": "./server/tables.ts",
+    "runs": ["api"]
+  },
+  "web": {
+    "next": {
+      "register": "./web/register.ts",
+      "routes": {
+        "/items": "./web/pages/items.tsx",
+        "/admin": "./web/pages/admin.tsx",
+        "/settings/demo": "./web/pages/settings.tsx",
+        "/welcome": {
+          "page": "./web/pages/welcome.tsx",
+          "layout": "auth"
+        },
+        "/boom": "./web/pages/boom.tsx",
+        "/private": "./web/pages/private.tsx",
+        "/settings/plan": "./web/pages/plan.tsx",
+        "/bare-page": {
+          "page": "./web/pages/bare.tsx",
+          "layout": "bare"
+        }
+      }
+    }
+  },
+  "publisher": "morojs",
+  "license": "MIT"
+}

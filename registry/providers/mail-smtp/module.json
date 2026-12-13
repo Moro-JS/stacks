@@ -1,0 +1,32 @@
+{
+  "name": "mail-smtp",
+  "version": "1.0.0",
+  "kind": "provider",
+  "slot": "mailer",
+  "description": "Sends mail through any SMTP server with nodemailer.",
+  "stacks": "^1.0.0",
+  "provides": ["mailer"],
+  "env": {
+    "SMTP_URL": {
+      "required": true,
+      "secret": true,
+      "description": "SMTP connection URL, e.g. smtps://user:pass@host:465 (smtp:// for port 587 with STARTTLS)"
+    },
+    "MAIL_FROM": {
+      "required": true,
+      "description": "Sender address for every message, e.g. noreply@example.com or \"App <noreply@example.com>\""
+    }
+  },
+  "dependencies": {
+    "contract": {},
+    "server": { "nodemailer": "^10.6.6" },
+    "web": {},
+    "host": {}
+  },
+  "server": {
+    "entry": "./server/index.ts",
+    "runs": ["api", "worker", "realtime"]
+  },
+  "publisher": "morojs",
+  "license": "MIT"
+}

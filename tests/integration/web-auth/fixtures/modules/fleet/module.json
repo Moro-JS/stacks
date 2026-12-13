@@ -1,0 +1,24 @@
+{
+  "name": "fleet",
+  "version": "1.0.0",
+  "kind": "feature",
+  "description": "A page for the platform role 'operator', so the browser proof can see what an operator is shown.",
+  "stacks": "^1.0.0",
+  "requires": ["identity"],
+  "platformPermissions": ["fleet:read"],
+  "defaultRoles": {
+    "operator": ["fleet:read"]
+  },
+  "dependencies": { "contract": {}, "server": {}, "web": {}, "host": {} },
+  "server": { "entry": "./server/index.ts", "runs": ["api"] },
+  "web": {
+    "next": {
+      "register": "./web/register.ts",
+      "routes": {
+        "/fleet": "./web/pages/fleet.tsx"
+      }
+    }
+  },
+  "publisher": "morojs",
+  "license": "MIT"
+}

@@ -1,0 +1,36 @@
+{
+  "name": "ticker",
+  "version": "1.0.0",
+  "kind": "feature",
+  "description": "A page that shows what arrives on the caller's user room and on a room open to every signed-in user, with routes and a queue job that publish to a room.",
+  "stacks": "^1.0.0",
+  "requires": ["realtime", "queue"],
+  "dependencies": {
+    "contract": {},
+    "server": {},
+    "web": {
+      "@modules/realtime-web": "*"
+    },
+    "host": {}
+  },
+  "server": {
+    "entry": "./server/index.ts",
+    "runs": ["api", "worker"]
+  },
+  "web": {
+    "next": {
+      "register": "./web/register.ts",
+      "routes": {
+        "/ticker": "./web/pages/ticker.tsx",
+        "/quiet": "./web/pages/quiet.tsx",
+        "/more": "./web/pages/more.tsx",
+        "/ticker-open": {
+          "page": "./web/pages/ticker.tsx",
+          "layout": "bare"
+        }
+      }
+    }
+  },
+  "publisher": "morojs",
+  "license": "MIT"
+}

@@ -1,0 +1,200 @@
+name: Publish to NPM
+
+on:
+  release:
+    types: [published]
+  # A manual run builds, tests and packs, and stops there: only a published
+  # release publishes. Use it to try the pipeline before cutting a release.
+  workflow_dispatch:
+
+# Least privilege for every job; the publish job opts in to what it needs.
+permissions:
+  contents: read
+
+jobs:
+  # Everything that runs code from the repository or from its dependencies
+  # happens here, in a job that holds no publishing credential. What it hands
+  # on is one file: the tarball, with its SHA-256.
+  package:
+    name: Build, test and pack
+    runs-on: ubuntu-latest
+    outputs:
+      tarball: ${{ steps.pack.outputs.tarball }}
+      sha256: ${{ steps.pack.outputs.sha256 }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+
+      # No `cache: 'npm'` on purpose: what this job builds is what gets
+      # published, so it does not restore a dependency cache that other jobs
+      # and workflows are able to write.
+      - name: Setup Node.js
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version: '20'
+
+      # --ignore-scripts: no dependency's install script is needed to test,
+      # build or pack, and the root `prepublishOnly` (a build, run explicitly
+      # below) is skipped with them.
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      # The tag the release was cut from must match the version being
+      # published, so a moved or mismatched tag cannot ship a wrong version.
+      - name: Verify tag matches package.json version
+        if: github.event_name == 'release'
+        run: |
+          PKG_VERSION="v$(node -p "require('./package.json').version")"
+          TAG="${GITHUB_REF_NAME}"
+          echo "package.json: ${PKG_VERSION}   release tag: ${TAG}"
+          if [ "${PKG_VERSION}" != "${TAG}" ]; then
+            echo "::error::Release tag ${TAG} does not match package.json version ${PKG_VERSION}"
+            exit 1
+          fi
+
+      - name: Build project
+        run: npm run build
+
+      # The unit suite only: the integration suites need databases and
+      # sibling checkouts (see ci.yml).
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Run tests
+        run: npm run test:unit
+
+      # bin/stacks.js loads dist/cli/bin.js, so this also proves the build.
+      - name: Verify CLI
+        run: |
+          node bin/stacks.js --version
+          node bin/stacks.js --help
+          REGISTRY_OUT="$(mktemp -d)"
+          node bin/stacks.js registry build --from registry --out "${REGISTRY_OUT}" | tee "${RUNNER_TEMP}/registry-build.txt"
+          rm -rf "${REGISTRY_OUT}"
+          grep -q '16 modules and 2 stacks' "${RUNNER_TEMP}/registry-build.txt"
+
+      # Pack once. The file made here is the file that is uploaded and
+      # published; its SHA-256 travels to the publish job as a job output,
+      # apart from the artifact, and is checked there before publishing.
+      - name: Pack
+        id: pack
+        run: |
+          mkdir package-out
+          npm pack --ignore-scripts --pack-destination package-out
+          if [ "$(ls package-out | wc -l)" -ne 1 ]; then
+            echo "::error::Expected exactly one tarball in package-out/"
+            ls -la package-out
+            exit 1
+          fi
+          TARBALL="$(ls package-out)"
+          SHA256="$(sha256sum "package-out/${TARBALL}" | cut -d' ' -f1)"
+          echo "tarball: ${TARBALL}   sha256: ${SHA256}"
+          echo "tarball=${TARBALL}" >> "${GITHUB_OUTPUT}"
+          echo "sha256=${SHA256}" >> "${GITHUB_OUTPUT}"
+
+      - name: Check package contents
+        env:
+          TARBALL: ${{ steps.pack.outputs.tarball }}
+        run: |
+          tar -tzf "package-out/${TARBALL}" > package-contents.txt
+          cat package-contents.txt
+          # The built CLI, its entry point, the project template and a
+          # registry module must be in the package
+          grep -qx 'package/dist/cli/bin.js' package-contents.txt
+          grep -qx 'package/bin/stacks.js' package-contents.txt
+          grep -qx 'package/templates/base/package.json' package-contents.txt
+          grep -qx 'package/registry/modules/auth/module.json' package-contents.txt
+
+      - name: Upload the tarball
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: npm-package
+          path: package-out/*.tgz
+          if-no-files-found: error
+          retention-days: 7
+
+  # The only job that can publish. It holds the OIDC token npm trusts, so it
+  # runs no dependency install, no build and no script from this repository:
+  # there is no checkout at all. It sets up a fixed Node (for the npm bundled
+  # with it), fetches the tarball the package job of this same run built,
+  # checks it is that file, and hands it to `npm publish`.
+  #
+  # `environment: npm-publish` puts the job behind that environment's
+  # protection rules (required reviewers, allowed tags), which are set in the
+  # repository settings, and lets the trusted publisher on npmjs.com be bound
+  # to the environment as well as to this workflow file.
+  publish:
+    name: Publish to NPM
+    runs-on: ubuntu-latest
+    needs: [package]
+    if: github.event_name == 'release'
+    environment: npm-publish
+    permissions:
+      id-token: write # npm trusted publishing and provenance
+
+    steps:
+      # An exact Node release, for the npm inside it: trusted publishing needs
+      # npm >= 11.5.1 and Node 24.11.0 bundles npm 11.6.1, so no `npm install -g
+      # npm` runs in this job. Bump the version deliberately. No `cache:` either:
+      # nothing is installed here.
+      - name: Setup Node.js
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version: '24.11.0'
+          registry-url: 'https://registry.npmjs.org'
+
+      - name: Check npm supports trusted publishing
+        run: |
+          NPM_VERSION="$(npm --version)"
+          echo "node $(node --version)   npm ${NPM_VERSION}"
+          if [ "$(printf '%s\n' '11.5.1' "${NPM_VERSION}" | sort -V | head -n 1)" != "11.5.1" ]; then
+            echo "::error::npm ${NPM_VERSION} cannot do trusted publishing (11.5.1 or later is needed)"
+            exit 1
+          fi
+
+      # Only this run's artifacts can be fetched this way.
+      - name: Download the tarball
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: npm-package
+          path: package-out
+
+      # The file must be the one the package job made (same name, same
+      # SHA-256), and its name must carry the version of the release tag.
+      - name: Verify the tarball
+        env:
+          TARBALL: ${{ needs.package.outputs.tarball }}
+          EXPECTED_SHA256: ${{ needs.package.outputs.sha256 }}
+        run: |
+          EXPECTED_NAME="morojs-stacks-${GITHUB_REF_NAME#v}.tgz"
+          echo "tarball: ${TARBALL}   expected for tag ${GITHUB_REF_NAME}: ${EXPECTED_NAME}"
+          if [ -z "${TARBALL}" ] || [ "${TARBALL}" != "${EXPECTED_NAME}" ]; then
+            echo "::error::Tarball ${TARBALL} is not the package for release tag ${GITHUB_REF_NAME}"
+            exit 1
+          fi
+          ACTUAL_SHA256="$(sha256sum "package-out/${TARBALL}" | cut -d' ' -f1)"
+          echo "sha256: ${ACTUAL_SHA256}   expected: ${EXPECTED_SHA256}"
+          if [ -z "${EXPECTED_SHA256}" ] || [ "${ACTUAL_SHA256}" != "${EXPECTED_SHA256}" ]; then
+            echo "::error::Downloaded tarball does not match the one the package job built"
+            exit 1
+          fi
+
+      # OIDC trusted publishing: npm authenticates via the id-token exchange
+      # (id-token: write above + the trusted publisher configured on npmjs.com),
+      # so no NPM_TOKEN is needed. --provenance publishes a signed
+      # build-provenance attestation for this exact tarball, naming this
+      # workflow run and commit. --ignore-scripts: publishing a tarball runs no
+      # lifecycle script, and the flag keeps it that way.
+      - name: Publish to NPM
+        env:
+          TARBALL: ${{ needs.package.outputs.tarball }}
+        run: npm publish "./package-out/${TARBALL}" --provenance --access public --ignore-scripts
+
+      - name: Verify publication
+        run: |
+          sleep 30
+          npm view @morojs/stacks version

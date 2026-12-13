@@ -1,0 +1,26 @@
+{
+  "name": "db-sqlite",
+  "version": "1.0.0",
+  "kind": "provider",
+  "slot": "db",
+  "description": "SQLite in a local file, through Drizzle and libSQL. Single replica only.",
+  "stacks": "^1.0.0",
+  "provides": ["db"],
+  "databases": ["sqlite"],
+  "env": {
+    "DATABASE_URL": {
+      "required": true,
+      "secret": true,
+      "default": "file:../../data/app.db",
+      "description": "SQLite database file. The default is <project>/data/app.db, written relative to apps/api and packages/db, which are both two folders below the project root"
+    }
+  },
+  "dependencies": {
+    "contract": {},
+    "server": {},
+    "web": {},
+    "host": {}
+  },
+  "publisher": "morojs",
+  "license": "MIT"
+}

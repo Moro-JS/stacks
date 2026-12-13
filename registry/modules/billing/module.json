@@ -1,0 +1,67 @@
+{
+  "name": "billing",
+  "version": "1.0.0",
+  "kind": "feature",
+  "description": "Plans, subscriptions and invoices on Stripe, with a mock mode for development.",
+  "stacks": "^1.0.0",
+  "provides": ["entitlements"],
+  "requires": ["db", "identity"],
+  "optional": ["tenant"],
+  "databases": ["postgres", "mysql", "sqlite"],
+  "env": {
+    "BILLING_PROVIDER": {
+      "default": "mock",
+      "description": "Payment provider: \"mock\" activates plans instantly with no external service, \"stripe\" uses Stripe Checkout"
+    },
+    "STRIPE_SECRET_KEY": {
+      "secret": true,
+      "description": "Stripe secret key; required when BILLING_PROVIDER=stripe"
+    },
+    "STRIPE_WEBHOOK_SECRET": {
+      "secret": true,
+      "description": "Signing secret of the Stripe webhook endpoint (/api/billing/webhook); required when BILLING_PROVIDER=stripe"
+    },
+    "BILLING_STRIPE_PRICE_PRO": {
+      "description": "Stripe price id sold as the pro plan"
+    },
+    "BILLING_STRIPE_PRICE_TEAM": {
+      "description": "Stripe price id sold as the team plan"
+    }
+  },
+  "permissions": ["billing:read", "billing:manage"],
+  "defaultRoles": {
+    "self": ["billing:read", "billing:manage"],
+    "admin": ["billing:read", "billing:manage"],
+    "member": ["billing:read"]
+  },
+  "dependencies": {
+    "contract": {},
+    "server": {
+      "stripe": "^23.0.0"
+    },
+    "web": {},
+    "host": {}
+  },
+  "server": {
+    "entry": "./server/index.ts",
+    "tables": "./server/tables.ts",
+    "runs": ["api", "worker"]
+  },
+  "publisher": "morojs",
+  "license": "MIT",
+  "web": {
+    "next": {
+      "register": "./web/register.ts",
+      "routes": {
+        "/pricing": {
+          "page": "./web/pages/pricing.tsx",
+          "layout": "bare"
+        },
+        "/settings/billing": {
+          "page": "./web/pages/settings-billing.tsx",
+          "layout": "app"
+        }
+      }
+    }
+  }
+}

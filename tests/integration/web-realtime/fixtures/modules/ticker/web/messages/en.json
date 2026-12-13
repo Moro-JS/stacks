@@ -1,0 +1,10 @@
+{
+  "ticker.title": "Ticker",
+  "ticker.empty": "Nothing yet",
+  "ticker.quiet": "This page listens to nothing",
+  "ticker.link": "Go to the quiet page",
+  "ticker.back": "Back to the ticker",
+  "ticker.home": "Home",
+  "ticker.more": "More ticker",
+  "ticker.moreLink": "Go to the second ticker page"
+}

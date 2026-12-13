@@ -1,0 +1,27 @@
+{
+  "name": "cache-memory",
+  "version": "1.0.0",
+  "kind": "provider",
+  "slot": "cache",
+  "description": "In-process cache with TTL and LRU eviction. Single replica only.",
+  "stacks": "^1.0.0",
+  "provides": ["cache"],
+  "env": {
+    "CACHE_MEMORY_MAX_ENTRIES": {
+      "default": "10000",
+      "description": "Most entries kept; the least recently used is evicted beyond this"
+    }
+  },
+  "dependencies": {
+    "contract": {},
+    "server": {},
+    "web": {},
+    "host": {}
+  },
+  "server": {
+    "entry": "./server/index.ts",
+    "runs": ["api", "worker", "realtime"]
+  },
+  "publisher": "morojs",
+  "license": "MIT"
+}

@@ -1,0 +1,42 @@
+{
+  "name": "pubsub-redis",
+  "version": "1.0.0",
+  "kind": "provider",
+  "slot": "pubsub",
+  "description": "Carries messages between replicas and processes over Redis publish/subscribe.",
+  "stacks": "^1.0.0",
+  "provides": ["pubsub"],
+  "env": {
+    "REDIS_URL": {
+      "required": true,
+      "secret": true,
+      "description": "Redis connection URL"
+    },
+    "PUBSUB_PREFIX": {
+      "default": "pubsub:",
+      "description": "Prefix put in front of every channel name, so several apps can share one Redis"
+    }
+  },
+  "dependencies": {
+    "contract": {},
+    "server": { "redis": "^6.4.0" },
+    "web": {},
+    "host": {}
+  },
+  "server": {
+    "entry": "./server/index.ts",
+    "runs": ["api", "worker", "realtime"]
+  },
+  "services": {
+    "redis": {
+      "image": "redis:7",
+      "port": 6379,
+      "healthcheck": "redis-cli ping",
+      "publishes": {
+        "REDIS_URL": "redis://{host}:{port}"
+      }
+    }
+  },
+  "publisher": "morojs",
+  "license": "MIT"
+}

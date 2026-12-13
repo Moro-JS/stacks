@@ -1,0 +1,10 @@
+node_modules
+.env
+dist
+.next
+*.tsbuildinfo
+.DS_Store
+next-env.d.ts
+.stacks-link
+# SQLite database file and its journal (see DATABASE_URL)
+/data

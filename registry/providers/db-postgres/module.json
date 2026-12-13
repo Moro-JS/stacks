@@ -1,0 +1,41 @@
+{
+  "name": "db-postgres",
+  "version": "1.0.0",
+  "kind": "provider",
+  "slot": "db",
+  "description": "PostgreSQL through Drizzle.",
+  "stacks": "^1.0.0",
+  "provides": ["db"],
+  "databases": ["postgres"],
+  "env": {
+    "DATABASE_URL": {
+      "required": true,
+      "secret": true,
+      "default": "postgres://app:app@localhost:5432/app",
+      "description": "PostgreSQL connection string"
+    }
+  },
+  "dependencies": {
+    "contract": {},
+    "server": {},
+    "web": {},
+    "host": {}
+  },
+  "services": {
+    "postgres": {
+      "image": "postgres:17",
+      "port": 5432,
+      "env": {
+        "POSTGRES_USER": "app",
+        "POSTGRES_PASSWORD": "app",
+        "POSTGRES_DB": "app"
+      },
+      "healthcheck": "pg_isready -U app -d app",
+      "publishes": {
+        "DATABASE_URL": "postgres://app:app@{host}:{port}/app"
+      }
+    }
+  },
+  "publisher": "morojs",
+  "license": "MIT"
+}

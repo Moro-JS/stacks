@@ -1,0 +1,14 @@
+# Both images build from the repository root. Keep the context to source: dependencies are
+# installed inside the build, and secrets never enter an image.
+**/node_modules
+**/.next
+**/dist
+**/*.tsbuildinfo
+**/.DS_Store
+.git
+.env
+.env.*
+deploy
+.stacks-link
+# A SQLite project keeps its database here; it never belongs in an image.
+data

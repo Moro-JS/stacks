@@ -1,0 +1,32 @@
+{
+  "name": "mail-resend",
+  "version": "1.0.0",
+  "kind": "provider",
+  "slot": "mailer",
+  "description": "Sends mail through the Resend HTTP API.",
+  "stacks": "^1.0.0",
+  "provides": ["mailer"],
+  "env": {
+    "RESEND_API_KEY": {
+      "required": true,
+      "secret": true,
+      "description": "Resend API key"
+    },
+    "MAIL_FROM": {
+      "required": true,
+      "description": "Sender address for every message, on a domain verified in Resend, e.g. \"App <noreply@example.com>\""
+    }
+  },
+  "dependencies": {
+    "contract": {},
+    "server": {},
+    "web": {},
+    "host": {}
+  },
+  "server": {
+    "entry": "./server/index.ts",
+    "runs": ["api", "worker", "realtime"]
+  },
+  "publisher": "morojs",
+  "license": "MIT"
+}

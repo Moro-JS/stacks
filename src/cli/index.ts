@@ -1,28 +1,56 @@
-// Programmatic CLI API — imported by the `morojs-stacks` bin and by the MoroJS CLI
-// (`@morojs/cli`) to power `init --stack=` and the `stack` command group. Exposed
-// via the `@morojs/stacks/cli` subpath export so the runtime entry stays light.
-export { planScaffold, scaffoldStack } from './scaffold.js';
-export type { ScaffoldOptions, ScaffoldPlan, ScaffoldOutcome } from './scaffold.js';
-
-export { ejectStack } from './eject.js';
-export type { EjectOptions, EjectOutcome } from './eject.js';
-
-export { listStacks, describeStack, formatStackList, formatStackDescription } from './describe.js';
-
-export { addModule } from './add.js';
-export type { AddOptions } from './add.js';
-export { MODULE_REGISTRY, MODULE_NAMES, getModuleManifest } from './modules.js';
-export type { ModuleManifest, ModuleAppOption, AddOutcome } from './module-types.js';
-export { formatModuleList } from './describe.js';
-
-export { STACK_NAMES, STACK_REGISTRY, getStackEntry, describeStacks } from '../stacks/registry.js';
-export type { StackRegistryEntry } from '../stacks/registry.js';
-
+// The public API, re-exported as `@morojs/stacks/cli`: every command is a function that takes
+// options and returns a result. Nothing here prints or exits.
+export { createProject } from './create.js';
+export type { CreateOptions, CreateResult } from './create.js';
+export { deployImages } from './deploy.js';
+export type { BuiltImage, DeployImagesOptions, DeployImagesResult } from './deploy.js';
+export { dev } from './dev.js';
+export type { DevOptions, DevResult, DevUnit } from './dev.js';
+export { pack } from './pack/index.js';
+export type { PackCheck, PackOptions, PackResult, PackStep, Finding } from './pack/index.js';
+export { update, listUpdates } from './update.js';
 export type {
-  StackTemplate,
-  ScaffoldContext,
-  ScaffoldResult,
-  GeneratedFile,
-  ScaffoldDatabase,
-  PackageManager,
-} from './types.js';
+  FileAction,
+  FilePlan,
+  UpdateListEntry,
+  UpdateOptions,
+  UpdateResult,
+} from './update.js';
+export { mergeText, mergeManifest } from './merge.js';
+export { buildApi } from './build.js';
+export type { BuildOptions, BuildResult } from './build.js';
+export { testModules } from './test.js';
+export type { TestOptions, TestResult } from './test.js';
+export { migrate } from './migrate.js';
+export type { MigrateOptions, MigrateResult } from './migrate.js';
+export { doctor, SINGLE_COPY_PACKAGES } from './doctor.js';
+export type { DoctorCheck, DoctorOptions, DoctorResult } from './doctor.js';
+export { add, remove, genCommand, status, diff, list, registryBuild } from './commands.js';
+export type {
+  AddCommandOptions,
+  AddCommandResult,
+  GenCommandResult,
+  ListResult,
+  ListedModule,
+  RemoveCommandOptions,
+  RemoveCommandResult,
+  StatusResult,
+} from './commands.js';
+export { gen } from './gen/index.js';
+export type { GenResult } from './gen/index.js';
+export { addModules, removeModules, InstallError } from './install.js';
+export type { AddOptions, AddResult, RemoveResult } from './install.js';
+export { findProjectRoot, loadProject } from './project.js';
+export { buildRegistry } from './registry/build.js';
+export { BUNDLED_REGISTRY } from './registries.js';
+export {
+  CliError,
+  CommandFailedError,
+  InputError,
+  NotInProjectError,
+  UsageError,
+} from './errors.js';
+export { parseArgs, helpText } from './args.js';
+export { run } from './bin.js';
+export * from './types.js';
+export type { FileStatus } from './status.js';

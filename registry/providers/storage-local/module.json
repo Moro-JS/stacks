@@ -1,0 +1,32 @@
+{
+  "name": "storage-local",
+  "version": "1.0.0",
+  "kind": "provider",
+  "slot": "storage",
+  "description": "File storage on the local disk with signed download links. Single replica only.",
+  "stacks": "^1.0.0",
+  "provides": ["storage"],
+  "env": {
+    "STORAGE_LOCAL_DIR": {
+      "default": "../../data/storage",
+      "description": "Folder the files live in, resolved from the api's working directory (apps/api); created when missing"
+    },
+    "STORAGE_LOCAL_SECRET": {
+      "secret": true,
+      "generate": true,
+      "description": "Key that signs download links (at least 16 characters); changing it invalidates links already issued"
+    }
+  },
+  "dependencies": {
+    "contract": {},
+    "server": {},
+    "web": {},
+    "host": {}
+  },
+  "server": {
+    "entry": "./server/index.ts",
+    "runs": ["api", "worker", "realtime"]
+  },
+  "publisher": "morojs",
+  "license": "MIT"
+}

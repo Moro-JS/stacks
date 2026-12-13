@@ -1,0 +1,51 @@
+{
+  "name": "tenancy",
+  "version": "1.0.0",
+  "kind": "feature",
+  "description": "Organisations, memberships and invites.",
+  "stacks": "^1.0.0",
+  "provides": ["tenant"],
+  "requires": ["db", "identity"],
+  "optional": ["mailer"],
+  "databases": ["postgres", "mysql", "sqlite"],
+  "env": {
+    "TENANCY_INVITE_TTL_HOURS": {
+      "default": "72",
+      "description": "How long an invite link stays valid"
+    }
+  },
+  "permissions": ["org:read", "org:manage", "org:invite"],
+  "defaultRoles": {
+    "owner": ["*"],
+    "admin": ["org:read", "org:manage", "org:invite"],
+    "member": ["org:read"]
+  },
+  "dependencies": {
+    "contract": {},
+    "server": {},
+    "web": {
+      "next": "^16.5.1",
+      "react": "^19.3.1"
+    },
+    "host": {}
+  },
+  "server": {
+    "entry": "./server/index.ts",
+    "tables": "./server/tables.ts",
+    "runs": ["api", "worker"]
+  },
+  "web": {
+    "next": {
+      "register": "./web/register.ts",
+      "routes": {
+        "/orgs": "./web/pages/orgs.tsx",
+        "/settings/organisation": "./web/pages/settings-organisation.tsx",
+        "/settings/members": "./web/pages/settings-members.tsx",
+        "/settings/invites": "./web/pages/settings-invites.tsx",
+        "/invites/accept": "./web/pages/accept-invite.tsx"
+      }
+    }
+  },
+  "publisher": "morojs",
+  "license": "MIT"
+}

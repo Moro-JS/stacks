@@ -1,0 +1,112 @@
+{
+  "name": "auth",
+  "version": "1.0.0",
+  "kind": "feature",
+  "description": "Email and password sign-in, social providers, sessions and bearer tokens through Better Auth.",
+  "stacks": "^1.0.0",
+  "provides": ["identity"],
+  "requires": ["db"],
+  "optional": ["mailer"],
+  "databases": ["postgres", "mysql", "sqlite"],
+  "env": {
+    "AUTH_SECRET": {
+      "required": true,
+      "secret": true,
+      "generate": true,
+      "description": "Signs and encrypts sessions"
+    },
+    "AUTH_REQUIRE_EMAIL_VERIFICATION": {
+      "default": "false",
+      "description": "Set to true to refuse sign-in until the email address is verified"
+    },
+    "AUTH_OPERATOR_EMAILS": {
+      "description": "Comma-separated email addresses (case-insensitive) that hold the platform role 'operator'. An address counts only while the account's email is verified; everyone else is 'user'"
+    },
+    "AUTH_GITHUB_CLIENT_ID": {
+      "description": "GitHub OAuth client id; GitHub sign-in is enabled when both GitHub keys are set"
+    },
+    "AUTH_GITHUB_CLIENT_SECRET": {
+      "secret": true,
+      "description": "GitHub OAuth client secret"
+    },
+    "AUTH_GOOGLE_CLIENT_ID": {
+      "description": "Google OAuth client id; Google sign-in is enabled when both Google keys are set"
+    },
+    "AUTH_GOOGLE_CLIENT_SECRET": {
+      "secret": true,
+      "description": "Google OAuth client secret"
+    },
+    "AUTH_RATE_LIMIT_MAX": {
+      "default": "100",
+      "description": "Requests one client may make to the auth routes per window"
+    },
+    "AUTH_RATE_LIMIT_WINDOW": {
+      "default": "60",
+      "description": "Length of the auth rate-limit window, in seconds"
+    },
+    "AUTH_ACCOUNT_LOCK_MAX_FAILURES": {
+      "default": "10",
+      "description": "Failed password sign-ins for one email address, from any client address, that lock sign-in for that address. Protects against guessing one account's password from many addresses, which the per-address limit does not stop. The trade-off: someone can lock a known address out of sign-in for a while; the lock is short, and a password reset still works and clears it. 0 turns it off"
+    },
+    "AUTH_ACCOUNT_LOCK_WINDOW_MINUTES": {
+      "default": "15",
+      "description": "Minutes within which failed sign-ins for one address are counted"
+    },
+    "AUTH_ACCOUNT_LOCK_MINUTES": {
+      "default": "15",
+      "description": "Minutes sign-in stays refused for a locked address, counted from its last failed attempt"
+    },
+    "AUTH_SENSITIVE_RATE_LIMIT_MAX": {
+      "default": "10",
+      "description": "Requests one client address may make per window to each of sign-in, sign-up, password and email changes, and reset or verification mail (windows set by Better Auth: 10 seconds, 60 for mail). Counted per address and route, not per account"
+    }
+  },
+  "dependencies": {
+    "contract": {},
+    "server": {
+      "better-auth": "^1.7.30"
+    },
+    "web": {},
+    "host": {
+      "better-auth": "^1.7.30"
+    }
+  },
+  "server": {
+    "entry": "./server/index.ts",
+    "tables": "./server/tables.ts",
+    "runs": ["api", "worker"]
+  },
+  "web": {
+    "next": {
+      "register": "./web/register.ts",
+      "routes": {
+        "/login": {
+          "page": "./web/pages/login.tsx",
+          "layout": "auth"
+        },
+        "/register": {
+          "page": "./web/pages/register.tsx",
+          "layout": "auth"
+        },
+        "/forgot-password": {
+          "page": "./web/pages/forgot-password.tsx",
+          "layout": "auth"
+        },
+        "/reset-password": {
+          "page": "./web/pages/reset-password.tsx",
+          "layout": "auth"
+        },
+        "/verify-email": {
+          "page": "./web/pages/verify-email.tsx",
+          "layout": "auth"
+        },
+        "/settings/account": {
+          "page": "./web/pages/account.tsx",
+          "layout": "app"
+        }
+      }
+    }
+  },
+  "publisher": "morojs",
+  "license": "MIT"
+}

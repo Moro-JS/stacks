@@ -1,0 +1,25 @@
+{
+  "name": "@app/api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch --env-file=../../.env src/api.ts",
+    "worker": "tsx watch --env-file=../../.env src/worker.ts",
+    "migrate": "tsx --env-file=../../.env src/migrate.ts",
+    "typecheck": "tsc --noEmit",
+    "build": "morojs-stacks build",
+    "test": "morojs-stacks test"
+  },
+  "dependencies": {
+    "@morojs/moro": "^1.9.5",
+    "@morojs/stacks": "^1.0.0",
+    "@stack/db": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^24.3.1",
+    "drizzle-kit": "^0.31.11",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.2",
+    "vitest": "^4.1.12"
+  }
+}

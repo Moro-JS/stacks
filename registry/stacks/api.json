@@ -1,0 +1,6 @@
+{
+  "name": "api",
+  "description": "A typed API with background jobs and a web shell. No sign-in.",
+  "providers": { "queue": "queue-db" },
+  "modules": []
+}

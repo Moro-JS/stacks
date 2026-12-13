@@ -1,248 +1,240 @@
 # @morojs/stacks
 
-> Curated, end-to-end-tested compositions of [MoroJS](https://morojs.com) modules. Pre-wired, opinionated‑but‑overridable **stacks** that boot into a working app.
+Stacks is a full-stack layer on top of the [MoroJS](https://morojs.com) API framework. It gives a project a standard layout, an API on MoroJS (`apps/api`), a web app on Next.js (`apps/web`), and portable modules that each carry their own API routes, database tables and UI. You install a module with one command, and its source lands in your repository where you own it.
 
-MoroJS ships 30+ integrations (auth, DBs, ORMs, validation, GraphQL, queues, email, websockets, gRPC, multi‑runtime). The hard part was never a missing feature — it's **wiring those features together correctly** (middleware order, config, sane defaults, schema, env). That assembly is the same for almost everyone, and it's where time‑to‑first‑working‑app is lost.
+MoroJS itself stays the unopinionated framework for custom builds; Stacks is the opinionated layer for projects that want the standard layout.
 
-**Stacks close that gap.** Each stack is a named composition of MoroJS modules, pre‑wired with strong defaults you can override, proven by an integration test that boots it and serves real traffic.
+What a project gets:
 
-### Stacks vs Modules
+- **Modules.** A folder under `modules/<name>/` with a `module.json`, a typed API contract, server code, tables and web pages. Auth, tenancy, billing and realtime ship with the package.
+- **Providers.** Modules that fill one slot (database, queue, mail, cache, pubsub, file storage). Swapping one for another does not change the modules that use the slot.
+- **Stacks.** Saved selections of a database, providers and modules, such as `saas`.
+- **A choice of database.** PostgreSQL, MySQL, or SQLite through libSQL, all through Drizzle. Table definitions are dialect-neutral and the Drizzle code is generated for the dialect you pick.
+- **Deploy output.** Compose for local services and Helm for Kubernetes, with api, web, worker and migrate as separate units that scale on their own.
 
-`@morojs/stacks` ships two units, and stacks install modules:
+## Requirements
 
-- A **module** (`morojs-stacks add <name>`) is a single, real, *working* feature you drop into an existing project — owned source under `src/modules/<name>/`. The catalog is **auth, billing, tenancy, jobs, graphql, realtime**.
-- A **stack** (`morojs-stacks new <app> --stack=<name>`) is a starter app: a base project + cross‑cutting config + a **bundle of modules**. There are three — **api**, **saas**, **edge**. `saas`, for instance, bundles `auth + tenancy + billing + jobs` over a shared DB.
+- Node.js 20 or later
+- `@morojs/moro` 1.7.0 or later (peer dependency of the package)
+- `react` 18 or later (optional peer dependency, used by the web shell)
+- pnpm or npm
+- Docker, for `dev` on PostgreSQL or MySQL (backing services) and for `deploy images`; a SQLite project needs neither
 
-In short: a *module* is a feature you `add`; a *stack* is a whole app you `new`, and it bundles modules for you. (Both commands are also available through the MoroJS CLI as `morojs-cli`.)
-
-```ts
-import { createApp } from '@morojs/moro';
-import { saasStack } from '@morojs/stacks';
-
-const app = await createApp();
-
-await app.use(
-  saasStack({
-    database: { type: 'postgres', connection: { host: 'localhost', database: 'app' } },
-    email: { adapter: 'resend' },
-  })
-);
-
-app.listen(3000);
-// Wired for you: multi-tenant org context (x-org-id -> req.orgId), transactional
-// email, security, and health. Scaffolding `--stack=saas` also bundles the
-// functional `auth` + `tenancy` + `billing` + `jobs` modules, so register/login,
-// orgs/invites, plans/subscribe and background processing work out of the box.
-// (Auth/Stripe creds are read from env.)
-```
-
----
-
-## Install
+## Quick start
 
 ```bash
-npm install @morojs/stacks
-# @morojs/moro is a peer dependency:
-npm install @morojs/moro
+npx @morojs/stacks create my-app --database postgres --stack saas --pm pnpm
+cd my-app
+npm run dev
 ```
 
-Every external integration (Postgres, Resend, BullMQ, socket.io, …) is an **optional** peer dependency — you only install what the stack/options you use actually need. Each stack's default profile boots with **zero external services** (sqlite‑in‑memory, console mailer, in‑process queue) so you can run it immediately and swap in production infra later.
+`create` scaffolds the project, installs the database provider, the default providers and the selected modules, installs dependencies and runs `gen`. Run without flags in a terminal, it asks for the database, the stack and the package manager.
 
----
+`dev` (also `morojs-stacks dev`) regenerates derived files, starts the backing services with `docker compose -f deploy/compose.yaml up -d --wait`, generates and applies a migration if the tables changed, then runs the api (port 3000), worker (health port 3001) and web app (port 3100) with each log line prefixed by the unit name. A port that is already in use is replaced by the next free one for that run, and `dev` says so. When all three answer their health checks it prints `Ready` with the web, api and worker URLs. The framework's start-up log lines are hidden; `--verbose` shows them. On Ctrl-C it stops those three processes; the backing services keep running until `morojs-stacks dev --down`. A SQLite project needs no database server.
 
-## Two ways to use a stack
-
-Stacks are delivered in two layers — use either or both.
-
-### 1. Runtime preset — tiny app code, fully wired
-
-A stack is a function you pass to `app.use(...)`. It registers and wires the modules for you.
-
-```ts
-import { createApp } from '@morojs/moro';
-import { apiStack } from '@morojs/stacks';
-
-const app = await createApp();
-await app.use(apiStack({ name: 'my-api', docs: true }));
-app.listen(3000);
-```
-
-> `app.use(stack)` runs the stack's async setup. `await` it if you want the wiring (DB connect, etc.) to finish before `listen`.
-
-### 2. CLI template — scaffold an owned, working project
+Other `create` forms:
 
 ```bash
-npx morojs-stacks new my-saas --stack=saas --database=postgres
-cd my-saas && npm install && npm run dev
+morojs-stacks create my-app --database mysql --modules auth,tenancy
+morojs-stacks create my-app --database sqlite --stack api
 ```
 
-> **Before `@morojs/stacks` is published to npm**, add `--link` so the generated
-> project resolves the package from disk instead of the registry (otherwise
-> `npm install` 404s on the unpublished version):
-> ```bash
-> node bin/stacks.js new my-saas --stack=saas --link
-> ```
+`create` flags: `--database postgres|mysql|sqlite`, `--stack <name>`, `--modules a,b` (names, URLs or paths), `--pm pnpm|npm`, `--registry <url|path|bundled>`, `--no-install`, and `--link`, `--link-moro <dir>`, `--link-client <dir>` for developing Stacks itself against local checkouts.
 
-The CLI generates a real project you own — example modules, env, tests — that **uses** the runtime preset. Your routes and schema are yours to edit; the cross‑cutting wiring stays maintained in the preset.
+## Project layout
 
-> The same commands are available through the MoroJS CLI: `morojs-cli init my-saas --stack=saas` and `morojs-cli stack list/describe/eject`.
-
-### 3. Eject — when you outgrow the preset
-
-```bash
-npx morojs-stacks eject saas
+```
+my-app/
+├─ apps/
+│  ├─ api/            MoroJS: src/api.ts, src/worker.ts, src/migrate.ts, src/realtime.ts, src/roles.ts, drizzle/
+│  └─ web/            Next.js app (app/, src/, messages/)
+├─ modules/
+│  └─ <name>/
+│     ├─ module.json  the manifest
+│     ├─ contract/    zod schemas and the route table, shared by server and web
+│     ├─ server/      module definition, tables.ts, routes, jobs, tests
+│     └─ web/         register.ts, pages, messages
+├─ packages/
+│  ├─ db/             generated: the @stack/db package
+│  └─ ui/             shared UI primitives, owned by the project
+├─ deploy/            generated compose.yaml and helm/, plus your values.yaml
+├─ moro.stack.json    what the project chose (database, providers, modules, registries)
+├─ moro.lock.json     what was installed, with file hashes
+└─ .env  .env.example
 ```
 
-Expands the preset's wiring into your own source under `src/stacks/saas/` (rewriting imports to the public `@morojs/stacks` surface) and rewires your app entry to it. No more "magic" — full ownership, same underlying MoroJS modules. See [docs/EJECT.md](docs/EJECT.md).
+`apps/api` and `apps/web` are host apps and hold no feature code. Everything under `modules/` is plain source that you can edit; `status` and `diff` show how it differs from the installed version. Derived files (`packages/db`, `modules.gen.ts`, web route stubs, `deploy/compose.yaml`, `deploy/helm`, `.env.example`) come from `gen` and are not edited by hand. `deploy/values.yaml` is yours; `gen` never overwrites it.
 
----
+See [docs/spec/cli.md](docs/spec/cli.md) for what `gen` writes and [docs/spec/lockfile-and-registry.md](docs/spec/lockfile-and-registry.md) for the two project files.
 
-## The catalog
+## What ships
 
-A **stack** (`morojs-stacks new <app> --stack=<name>`) is a starter app: a base project + cross‑cutting config + a bundle of modules. There are three:
+Modules:
 
-| Stack | Composes | Job to be done |
+| Module | Provides | Requires | Databases |
+|---|---|---|---|
+| `auth` | `identity`: email and password sign-in, social providers, sessions and bearer tokens through Better Auth | `db` | postgres, mysql, sqlite |
+| `tenancy` | `tenant`: organisations, memberships and invites | `db`, `identity` | postgres, mysql, sqlite |
+| `billing` | `entitlements`: plans, subscriptions and invoices, with a mock mode and Stripe | `db`, `identity` | postgres, mysql, sqlite |
+| `realtime` | `realtime`: pushes events to browsers over WebSockets, by room | `db`, `identity` | any (it has no tables) |
+
+Providers:
+
+| Provider | Slot | Notes |
 |---|---|---|
-| [`api`](docs/stacks/api.md) | REST + Zod validation + security + rate limiting + Swagger docs + health | The minimal "build a clean API" baseline |
-| [`saas`](docs/stacks/saas.md) | bundles the [`auth`](docs/modules/auth.md) + [`tenancy`](docs/modules/tenancy.md) + [`billing`](docs/modules/billing.md) + [`jobs`](docs/modules/jobs.md) modules over a shared DB + email + security + health | "Start a SaaS" — batteries included |
-| [`edge`](docs/stacks/edge.md) | edge/serverless‑optimized config + KV‑style cache | Serverless‑first deploys |
+| `db-postgres` | db | PostgreSQL through Drizzle |
+| `db-mysql` | db | MySQL 8 through Drizzle |
+| `db-sqlite` | db | SQLite through Drizzle and libSQL, in a local file; for local development and single-replica deployments |
+| `queue-db` | queue | background jobs in the project database, claimed with SKIP LOCKED |
+| `mail-console` | mailer | prints each message to the log; not for production |
+| `mail-smtp` | mailer | any SMTP server, through nodemailer |
+| `mail-resend` | mailer | the Resend HTTP API |
+| `cache-memory` | cache | in-process; correct for a single replica only |
+| `cache-redis` | cache | shared by every replica, on Redis |
+| `pubsub-redis` | pubsub | messages between replicas and processes on Redis publish/subscribe; delivery is at most once |
+| `storage-local` | storage | files on the local disk, with expiring signed download links; correct for a single replica only |
+| `storage-s3` | storage | files in any S3-compatible service (AWS S3, Cloudflare R2, MinIO), shared by every replica |
 
-Discover them from the CLI:
+Stacks:
 
-```bash
-npx morojs-stacks list
-npx morojs-stacks describe saas
-```
-
----
-
-## Modules — add functional features à la carte
-
-Where a **stack** scaffolds a whole app, a **module** is a single, real, *working* feature you drop into an existing project. `add` copies owned source into `src/modules/<name>`, merges its deps + env, and wires it into your app entry. Modules compose — `add auth`, then `add tenancy` and `add billing`.
-
-| Module | What you get | Works with zero infra? |
-|---|---|---|
-| [`auth`](docs/modules/auth.md) | email/password + JWT, sessions, RBAC guards, **GitHub/Google OAuth**, **password reset + email verification + change-password + profile**, SQLite user store. `register / login / logout / me / refresh` + `forgot-password / reset-password / verify-email / change-password` + `oauth/:provider` at `/v1.0.0/auth/*` | yes (mock-free; emails print to console in dev; OAuth needs provider creds) |
-| [`billing`](docs/modules/billing.md) | plans (`free`/`pro`/`team`), subscriptions, `requirePlan` gating, **invoices + customer portal + usage hook**, **Stripe-ready (mock mode by default)**, SQLite store. `plans / subscription / subscribe / change-plan / cancel / invoices / portal / usage / webhook` at `/v1.0.0/billing/*` | yes (mock mode; reads `req.auth` — add `auth` first) |
-| [`tenancy`](docs/modules/tenancy.md) | **organizations + members (owner/admin/member) + email invites**, org context (`x-org-id` → `req.orgId`/`req.orgRole`), `requireOrgRole` guards, SQLite store. `orgs / orgs/:id / members / invites / invites/accept` at `/v1.0.0/orgs/*` | yes (mock-free; reads `req.auth` — add `auth` first) |
-| [`jobs`](docs/modules/jobs.md) | a named **queue + processor + recurring scheduled job** with retry/circuit‑breaker, `memory`/Bull/RabbitMQ/SQS/Kafka adapters. Demo `POST /v1.0.0/jobs/enqueue` (202 `{ queued: true }`) | yes (`memory` adapter, in‑process) |
-| [`graphql`](docs/modules/graphql.md) | a type‑safe **GraphQL endpoint** (graphql‑js schema, graphql‑jit acceleration, auth‑aware context) served GET + POST at `/v1.0.0/graphql`. Wire it with `await registerGraphql(app)` | yes (serves an example schema) |
-| [`realtime`](docs/modules/realtime.md) | a socket.io **WebSocket namespace** with presence + rooms + broadcast (`join`/`leave`/`message`/`presence`) at `/realtime`. Uses the Socket.IO adapter (`add` writes `createApp({ websocket: { adapter: new SocketIOAdapter() } })`), which runs the whole app, every HTTP route included, on the Node.js HTTP server instead of the native engine | yes (single‑instance, in‑memory presence) |
-
-```bash
-npx morojs-stacks add auth      # or: morojs-cli add auth
-```
-
-The **`auth`** module is functional out of the box — email/password + JWT, a self‑contained SQLite user/session store (zero infra), `register / login / logout / me / refresh` at `/v1.0.0/auth/*`, GitHub/Google OAuth (when provider creds are set), an `authMiddleware` that populates `req.auth`, and RBAC guards:
-
-```ts
-// wired for you in src/index.ts:
-import { authMiddleware, registerAuthRoutes, requireAuth } from './modules/auth/index.js';
-app.use(authMiddleware);
-registerAuthRoutes(app);
-
-// protect a route:
-app.get('/api/account').before(requireAuth()).handler(req => ({ user: req.auth.user }));
-```
-
-```bash
-# it really works, immediately:
-curl -X POST localhost:3000/v1.0.0/auth/register -H 'content-type: application/json' \
-  -d '{"email":"a@b.com","password":"supersecret"}'      # -> { user, token }
-curl localhost:3000/v1.0.0/auth/me -H "authorization: Bearer <token>"   # -> { user }
-```
-
-It's **owned code** — `src/modules/auth/store.ts` is plain SQLite you can repoint at your production database, GitHub/Google OAuth (`GET /v1.0.0/auth/oauth/:provider`) is built in (owned code, no Better Auth dep — just set the provider creds + `APP_URL`), and password reset + email verification work out of the box (emails print to the console in dev; call `setAuthMailer(...)` to wire real mail). The `tenancy` module layers real multi-tenancy on top (`add tenancy`) — organizations, members, email invites and `requireOrgRole` org guards — and the `billing` module layers subscriptions + plan gating + invoices + a customer portal (`add billing`); both read `req.auth` for the signed-in user. The `saas` stack **bundles** these modules automatically when you scaffold it, so `--stack=saas` gives you working auth, organizations, billing **and** background jobs, not just middleware. See [docs/modules/auth.md](docs/modules/auth.md), [docs/modules/tenancy.md](docs/modules/tenancy.md) and [docs/modules/billing.md](docs/modules/billing.md).
-
-```bash
-npx morojs-stacks modules       # list addable modules
-```
-
----
-
-## Design principles
-
-1. **Opinionated defaults, fully overridable.** A stack is a strong starting point, never a cage — every default can be replaced.
-2. **Ejectable.** You can always drop from a stack to its raw modules. No lock‑in.
-3. **Composable.** Stacks bundle modules (`saas` bundles `auth + tenancy + billing + jobs`). Shared concerns — like a database connection — are reused via [`ensureDatabase`](src/runtime/database.ts), not fought over.
-4. **Runtime‑aware.** Each stack declares which runtimes it supports (Node / Edge / Lambda / Workers).
-5. **Thin — wiring, not new features.** A stack composes existing MoroJS capability. New capability belongs in core/modules, never smuggled into a stack.
-6. **Tested end‑to‑end.** Every stack ships an integration test that boots it and serves. Untested wiring rots silently — see [`tests/e2e`](tests/e2e).
-
----
-
-## Shared, ejectable helpers
-
-The package also exports the maintained building blocks the stacks are made of, so your code (and ejected stacks) can use them directly:
-
-```ts
-import {
-  requireAuth, requireRole, requireAdmin, requirePermission, optionalAuth, passes, // RBAC guards
-  applySecurity,   // CORS + helmet + compression + rate limit, env-aware
-  ensureDatabase,  // idempotent DB setup/registration (composition-safe)
-  registerHealth,  // liveness + readiness endpoints
-  ok, fail, paginate, // response envelopes
-  env, requireEnv, boolEnv, numEnv,   // env helpers
-} from '@morojs/stacks';
-```
-
-Guards work as route middleware **and** inline inside a handler (the production pattern):
-
-```ts
-import { requireRole, passes } from '@morojs/stacks';
-
-app.get('/admin/reports', requireRole('admin'), () => ({ ok: true }));
-
-// or imperatively, composed with other checks:
-app.get('/things', async (req, res) => {
-  if (!(await passes(requireRole('admin'), req, res))) return; // already responded 403
-  return { ok: true };
-});
-```
-
----
-
-## Authoring your own stack
-
-A stack is defined with `defineStack(...)` — a typed config + a `setup` that wires an app. The contract is small and documented:
-
-- [docs/STACK_CONTRACT.md](docs/STACK_CONTRACT.md) — the anatomy every stack implements.
-- [docs/AUTHORING_STACKS.md](docs/AUTHORING_STACKS.md) — a step‑by‑step guide to building one.
-
-```ts
-import { defineStack, applySecurity, registerHealth } from '@morojs/stacks';
-
-export const helloStack = defineStack({
-  name: 'hello',
-  version: '1.0.0',
-  description: 'A minimal example stack',
-  jobToBeDone: 'Demonstrate the stack contract',
-  category: 'core',
-  defaults: { name: 'hello' },
-  composes: ['security headers', 'health endpoint'],
-  setup: async ({ app, config, logger }) => {
-    await applySecurity(app, { cors: true, helmet: true }, logger);
-    registerHealth(app, { serviceName: config.name }, logger);
-    app.get('/hello', () => ({ hello: config.name }));
-  },
-});
-```
-
----
-
-## Scripts
-
-| Script | Description |
+| Stack | Contents |
 |---|---|
-| `npm run build` | Compile to `dist/` |
-| `npm test` | Typecheck‑clean build + unit tests + per‑stack boot e2e |
-| `npm run test:unit` | Contract + scaffolder unit tests |
-| `npm run test:e2e` | Boot every stack in a real Node process and assert it serves |
-| `npm run lint` / `npm run format` | ESLint / Prettier |
-| `npm run validate` | typecheck + lint + format + test (CI gate) |
+| `api` | a typed API with background jobs and a web shell; no sign-in (providers: `queue-db`) |
+| `saas` | `auth`, `tenancy`, `billing`; providers `queue-db`, `mail-console`, `cache-memory` |
 
----
+`create` always adds the database provider for the chosen dialect and `queue-db`. If a module requires a capability that nothing provides, `add` installs the single registry module that provides it, or fails when there are several candidates or none. The capabilities and how modules use them are in [docs/spec/capabilities.md](docs/spec/capabilities.md).
+
+## Registries
+
+Modules, providers and stacks are resolved from the registries listed in `moro.stack.json`. The default registry address in the CLI is `https://morojs.com/r`. `--registry bundled` uses the module sources shipped inside this package, and `--registry <path>` uses a registry folder on disk. `morojs-stacks list` shows what the configured registries offer. The file format is in [docs/spec/lockfile-and-registry.md](docs/spec/lockfile-and-registry.md).
+
+## Adding, removing and moving modules
+
+```bash
+morojs-stacks add tenancy billing        # from a registry, by name
+morojs-stacks add tenancy@1.0.0          # a specific version
+morojs-stacks add ./other-project/modules/notes   # from a folder, including one in another project
+morojs-stacks remove billing
+morojs-stacks status                     # files changed, added or deleted since install
+morojs-stacks diff tenancy               # your changes against the installed version
+morojs-stacks update tenancy --dry-run   # print the plan, write nothing
+morojs-stacks update tenancy             # move to the latest version, keeping your edits
+```
+
+`add` checks the module's kit range, that the module supports the project's database, and that no capability ends up with two providers, before it writes anything. It then copies the module into `modules/<name>/`, appends new env keys to `.env` (generating secrets, never changing an existing key), updates `moro.stack.json` and `moro.lock.json`, installs dependencies and runs `gen`. `remove` refuses when another installed module needs a capability only that module provides.
+
+To move a module to another project, run `add <path-to-modules/name>` there. Because a module is plain source with a manifest, it brings its tables, API and UI with it. Pass `--force` to replace an installed module.
+
+To publish your own, `morojs-stacks pack <module folder> --out <registry folder>` checks the module and adds it to a registry folder, and `morojs-stacks registry build --out <dir> --from <dir>` builds a static registry from a folder of modules.
+
+## Commands
+
+| Command | Does |
+|---|---|
+| `create <name>` | scaffold a project, install modules, run `gen` |
+| `add <module...> [--replace]` | install modules, then `gen`; `--replace` swaps an installed provider for a new one of the same capability |
+| `remove <module...>` | uninstall modules, then `gen` |
+| `gen [--check]` | regenerate derived files; `--check` writes nothing and fails if any would change |
+| `dev [--no-services \| --down] [--verbose]` | run services, migrate, api, worker and web |
+| `migrate [--check]` | generate a migration if the tables changed, then apply it |
+| `status [module]` | files changed, added or deleted since install |
+| `diff <module>` | local changes against the installed version |
+| `build` | bundle the api's entry files for the server image (run by the api's `build` script) |
+| `test [module]` | run the api's and the installed modules' tests on the test database |
+| `pack <module folder>` | check a module and add it to a registry folder |
+| `update [module]` | move an installed module to a newer version, keeping your edits |
+| `doctor [--replicas]` | check the project; `--replicas` adds the scale checks |
+| `list` | modules and stacks in the configured registries |
+| `deploy images` | build the server and web images with Docker |
+| `registry build` | build a static registry from a folder of modules |
+
+Global options: `--cwd <dir>`, `-h`/`--help` (also after a command), `-v`/`--version`. The generated root `package.json` has `dev`, `gen`, `migrate`, `doctor`, `build`, `typecheck` and `test` scripts. Full reference: [docs/spec/cli.md](docs/spec/cli.md).
+
+## Databases
+
+Choose one when you create the project: `postgres`, `mysql` or `sqlite`. The choice is stored in `moro.stack.json` and decides which database provider is installed. Modules declare their tables once, in a dialect-neutral form in `server/tables.ts`; `gen` writes the Drizzle schema for your dialect into `packages/db`, and `migrate` generates and applies migrations into `apps/api/drizzle`. A module lists in its manifest the dialects it is tested on, and `add` refuses one that does not support yours. Two rules keep a module update safe on every project: a column added to an existing table must be nullable or have a default, and a renamed column or table says so in its definition (`renamedFrom`), so `migrate` renames it in place.
+
+SQLite uses libSQL with a local file: one writer, one file. It suits development and single-machine use. See [docs/spec/tables.md](docs/spec/tables.md).
+
+## Deploying
+
+`gen` writes `deploy/compose.yaml` (the backing services from the installed providers) and `deploy/helm/` (a chart). A project is one repository and several separately deployed units:
+
+| Unit | Image | Runs | Scales on |
+|---|---|---|---|
+| api | server | `node dist/api.js` | request load |
+| web | web | `node server.js` (Next standalone) | request load, independently of api |
+| worker | server | `node dist/worker.js` | a replica count in values |
+| realtime (optional) | server | `node dist/realtime.js` | open connections |
+| migrate | server | `node dist/migrate.js`, a Job | runs once per release |
+
+The api never serves the web app and the web app never touches the database. Both are reached on one origin: the ingress sends `/api/*` to the api and everything else to the web app, so cookies need no cross-site setup and there is no CORS. For server rendering, the web app calls the api at `API_INTERNAL_URL`. Behind an ingress, set `TRUST_PROXY` on the api (a number of proxy hops, or a list of addresses) so it sees the real client address.
+
+Build the two images (the server image holds `apps/api` and the server and contract halves of every module; the web image holds `apps/web` and the web and contract halves):
+
+```bash
+morojs-stacks deploy images --tag 1.0.0 --registry ghcr.io/acme --push
+```
+
+Images are named `<project>-server` and `<project>-web`. `deploy images` needs Docker and at least one generated migration in `apps/api/drizzle` (run `morojs-stacks migrate` first and commit the result), because the migrate Job applies that folder.
+
+Then install the chart with your settings from `deploy/values.yaml` (image repositories and tags, `host`, replica counts, secrets):
+
+```bash
+helm upgrade --install my-app deploy/helm -f deploy/values.yaml
+```
+
+The migrate Job runs before the new api and web pods start. Schema changes follow expand, then contract, so old and new pods can run against the same schema during a rollout. Run `morojs-stacks doctor --replicas` before scaling past one replica. Details: [docs/spec/deploy-units.md](docs/spec/deploy-units.md).
+
+## Writing a module
+
+Create `modules/<name>/` with a `module.json` and the halves you need (`contract/`, `server/`, `web/`); a provider usually has only `server/`. A module's name fixes what it owns: tables are `<name>_...`, routes are under `/api/<name>`, events and jobs are `<name>.<thing>`, env keys are `<NAME>_...`. Server code default-exports `defineModule` from `@morojs/stacks/kit`; web code default-exports `defineWebModule` from `@morojs/stacks/web`. Modules name capabilities, never each other or a provider.
+
+- [docs/spec/module-manifest.md](docs/spec/module-manifest.md): folder layout, `module.json` fields, naming rules, versioning
+- [docs/spec/kit.md](docs/spec/kit.md): the runtime that loads modules into a MoroJS process
+- [docs/spec/tables.md](docs/spec/tables.md): dialect-neutral table definitions
+- [docs/spec/contract.md](docs/spec/contract.md): the API contract and typed client
+- [docs/spec/capabilities.md](docs/spec/capabilities.md): capabilities, identity and authorisation
+- [docs/spec/events-and-jobs.md](docs/spec/events-and-jobs.md): jobs, queues, events and scheduled jobs
+- [docs/spec/web-shell.md](docs/spec/web-shell.md): navigation, settings, slots and pages
+- [docs/spec/realtime.md](docs/spec/realtime.md): publishing to browsers
+
+Package exports: `@morojs/stacks/kit` (runtime), `@morojs/stacks/codegen` (Drizzle generator), `@morojs/stacks/cli` (the CLI functions), `@morojs/stacks/web` and `@morojs/stacks/web/react` (web shell runtime and React bindings). Run `morojs-stacks pack <folder>` to check a module before you share it.
+
+## Limits
+
+- SQLite projects run one replica, and the api and worker cannot be separate pods sharing one file. No Helm chart is generated for them and `deploy images` refuses them.
+- `cache-memory` is correct for a single replica only; use `cache-redis` with more than one.
+- `storage-local` is for development and single-machine installs: it is correct for a single replica only, and the generated chart mounts no volume for it. Deploy with `storage-s3`.
+- Realtime across replicas needs a pubsub provider (`pubsub-redis`). Without one, a message reaches only the sockets on the pod that published it. Delivery is at most once, and a message is JSON of at most 64 KB.
+- `mail-console` prints messages to the log and is not for production.
+- Without a queue provider the kit uses an in-memory queue, in development only: it loses jobs on exit, and the kit refuses to start with it when `NODE_ENV` is `production`. `create` always installs `queue-db`.
+- Removing a module takes two releases: the first stops loading it, the second applies the drop migration.
+- A failed migrate Job stops the rollout and is not retried automatically, because MySQL does not roll back schema changes.
+- Authorisation is enforced by the api on every request; hiding a nav item in the web app is presentation only.
 
 ## License
 
-MIT © CM Ventures, Inc.
+MIT
+
+## Releasing
+
+Three commands, the same as `@morojs/cli`:
+
+```bash
+npm run prepare-release      # validate: clean, npm ci, typecheck, lint, unit tests, build, CLI and registry smoke test, npm audit, pack dry-run
+npm run publish-release      # commit what is staged, tag vX.Y.Z, push the branch and tag, open a GitHub Release
+npm run release              # both, in order
+```
+
+`prepare-release` changes neither the version nor git. To release: bump `version` in `package.json`, add its entry to `CHANGELOG.md`, run `npm run prepare-release`, stage the changes with `git add -A`, preview with `npm run publish-release -- --dry-run`, then run `npm run publish-release`. The script refuses to run off `main`, with nothing staged, behind the remote, or when the tag already exists; `--no-release` pushes the tag without creating the GitHub Release. It needs the `gh` CLI to create the release.
+
+Publishing a GitHub Release starts `.github/workflows/publish.yml`. Its first job installs without scripts, checks the tag against `package.json`, builds, tests and packs once. Its second job has no checkout, verifies the tarball's SHA-256 and publishes it to npm with provenance. `.github/workflows/ci.yml` runs on every push and pull request to `main`: typecheck, lint, unit tests, build and a registry build on Node 20, 22 and 24, and the database integration suites on PostgreSQL 17 and MySQL 8.4. The `cli-project`, `web-*`, `saas-e2e`, `k3s` and module-harness suites use sibling checkouts of `@morojs/moro` and `@morojs/client` and run locally only.
+
+One-time setup outside this repository:
+
+1. Create the GitHub repository `Moro-JS/stacks` (it must match `repository.url` in `package.json`), add it as `origin` and push `main`.
+2. In the repository settings, create an environment named `npm-publish` (add required reviewers or tag rules if you want a gate on each release).
+3. On npmjs.com, configure a trusted publisher for `@morojs/stacks`: GitHub Actions, organisation `Moro-JS`, repository `stacks`, workflow filename `publish.yml`, environment `npm-publish`, with `npm publish` allowed.
+
+npm's documentation describes the trusted publisher form as part of the package's settings page and does not say whether it can be filled in before the package's first version exists. This has not been confirmed. If the form is not available for an unpublished package, publish 1.0.0 once by hand from a machine logged in to npm (`npm run prepare-release`, then `npm publish --access public`; `publishConfig.access` is already `public`), then do step 3 and make every later release through the workflow. npm also expires a new trusted publisher configuration that has no successful publish within two days, so do step 3 shortly before the first release.

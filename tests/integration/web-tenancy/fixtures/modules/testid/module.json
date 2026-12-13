@@ -1,0 +1,20 @@
+{
+  "name": "testid",
+  "version": "1.0.0",
+  "kind": "feature",
+  "description": "Identity from a cookie, so a test can sign in without a real auth module.",
+  "stacks": "^1.0.0",
+  "provides": ["identity"],
+  "dependencies": { "contract": {}, "server": {}, "web": {}, "host": {} },
+  "server": { "entry": "./server/index.ts", "runs": ["api", "worker"] },
+  "web": {
+    "next": {
+      "register": "./web/register.ts",
+      "routes": {
+        "/welcome-signin": { "page": "./web/pages/signin.tsx", "layout": "auth" }
+      }
+    }
+  },
+  "publisher": "morojs",
+  "license": "MIT"
+}

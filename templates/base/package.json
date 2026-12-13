@@ -1,0 +1,17 @@
+{
+  "name": "{{name}}",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "morojs-stacks dev",
+    "gen": "morojs-stacks gen",
+    "migrate": "morojs-stacks migrate",
+    "doctor": "morojs-stacks doctor",
+    "build": "{{run:build}}",
+    "typecheck": "{{run:typecheck}}",
+    "test": "{{run:test}}"
+  },
+  "devDependencies": {
+    "@morojs/stacks": "^1.0.0"
+  }
+}

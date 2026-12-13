@@ -1,0 +1,21 @@
+{
+  "name": "mail-console",
+  "version": "1.0.0",
+  "kind": "provider",
+  "slot": "mailer",
+  "description": "Prints each message to the log instead of sending it. For development.",
+  "stacks": "^1.0.0",
+  "provides": ["mailer"],
+  "dependencies": {
+    "contract": {},
+    "server": {},
+    "web": {},
+    "host": {}
+  },
+  "server": {
+    "entry": "./server/index.ts",
+    "runs": ["api", "worker", "realtime"]
+  },
+  "publisher": "morojs",
+  "license": "MIT"
+}

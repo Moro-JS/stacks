@@ -1,0 +1,6 @@
+{
+  "name": "saas",
+  "description": "Sign-in, organisations with invites, plans and subscriptions, background jobs.",
+  "providers": { "queue": "queue-db", "mailer": "mail-console", "cache": "cache-memory" },
+  "modules": ["auth", "tenancy", "billing"]
+}

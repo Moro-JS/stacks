@@ -1,0 +1,5 @@
+{
+  "realtime.status.connecting": "Connecting",
+  "realtime.status.open": "Live",
+  "realtime.status.closed": "Offline"
+}

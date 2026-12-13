@@ -1,0 +1,41 @@
+{
+  "name": "realtime",
+  "version": "1.0.0",
+  "kind": "feature",
+  "description": "Pushes events from the server to browsers over WebSockets, by room.",
+  "stacks": "^1.0.0",
+  "provides": ["realtime"],
+  "requires": ["db", "identity"],
+  "optional": ["tenant", "pubsub"],
+  "env": {
+    "REALTIME_MAX_ROOMS_PER_SOCKET": {
+      "default": "50",
+      "description": "How many rooms one socket may be in at once"
+    },
+    "REALTIME_JOINS_PER_MINUTE": {
+      "default": "120",
+      "description": "How many join requests one socket may make per minute (a burst of this size is allowed)"
+    },
+    "REALTIME_RECHECK_SECONDS": {
+      "default": "300",
+      "description": "How often, in seconds, each socket's room memberships and session are checked again (at least 30). A person removed from an organisation stops receiving its events, and a socket whose session ended is closed, within about this long"
+    }
+  },
+  "dependencies": {
+    "contract": {},
+    "server": {},
+    "web": {},
+    "host": {}
+  },
+  "server": {
+    "entry": "./server/index.ts",
+    "runs": ["api", "worker", "realtime"]
+  },
+  "web": {
+    "next": {
+      "register": "./web/register.ts"
+    }
+  },
+  "publisher": "morojs",
+  "license": "MIT"
+}

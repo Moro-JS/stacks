@@ -1,0 +1,13 @@
+{
+  "name": "notes",
+  "version": "1.0.0",
+  "kind": "feature",
+  "description": "Notes that announce themselves as events.",
+  "stacks": "^1.0.0",
+  "requires": ["db", "events"],
+  "databases": ["postgres", "mysql", "sqlite"],
+  "dependencies": { "contract": {}, "server": {}, "web": {}, "host": {} },
+  "server": { "entry": "./server/index.ts", "tables": "./server/tables.ts", "runs": ["api"] },
+  "publisher": "morojs",
+  "license": "MIT"
+}

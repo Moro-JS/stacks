@@ -1,0 +1,17 @@
+{
+  "name": "flaky",
+  "version": "1.0.0",
+  "kind": "feature",
+  "description": "A job that fails or succeeds on request, so the job administration page has something to show.",
+  "stacks": "^1.0.0",
+  "dependencies": { "contract": {}, "server": {}, "web": {}, "host": {} },
+  "env": {
+    "FLAKY_HEAL_FILE": {
+      "default": "flaky-heal.flag",
+      "description": "A file whose existence makes failing jobs succeed; shared by the api and the worker"
+    }
+  },
+  "server": { "entry": "./server/index.ts", "runs": ["api", "worker"] },
+  "publisher": "morojs",
+  "license": "MIT"
+}
