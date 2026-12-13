@@ -1018,13 +1018,18 @@ async function main(): Promise<number> {
           // The ingress controller learns the route a moment after the Ingress object exists.
           await waitRoute(client);
           const health = await client.get('/api/health');
-          check(health.status === 200, `GET /api/health: ${health.status} ${health.text.slice(0, 500)}`);
+          check(
+            health.status === 200,
+            `GET /api/health: ${health.status} ${health.text.slice(0, 500)}`
+          );
           flow = await tenancyFlow(c, B, `b${RUN}`);
         } catch (err) {
           diagnose(c, B.ns);
           for (const comp of ['api', 'worker', 'web']) {
             for (const x of pods(c, B.ns, sel(B, comp))) {
-              console.log(`--- ${comp} logs ${x.name} ---\n${stripAnsi(podLogs(c, B.ns, x.name, ['--tail=150']))}`);
+              console.log(
+                `--- ${comp} logs ${x.name} ---\n${stripAnsi(podLogs(c, B.ns, x.name, ['--tail=150']))}`
+              );
             }
           }
           throw err;
@@ -1081,7 +1086,9 @@ async function main(): Promise<number> {
           `pods outside kube-system after uninstall:\n${remaining.join('\n')}`
         );
         // k3s's own add-ons (traefik, traefik-crd) are Helm releases in kube-system.
-        const rel = (JSON.parse(helm(c, ['list', '-A', '-o', 'json'])) as { name: string; namespace: string }[])
+        const rel = (
+          JSON.parse(helm(c, ['list', '-A', '-o', 'json'])) as { name: string; namespace: string }[]
+        )
           .filter(r => r.namespace !== 'kube-system')
           .map(r => `${r.namespace}/${r.name}`)
           .join(', ');
