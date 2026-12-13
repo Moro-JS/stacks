@@ -189,9 +189,15 @@ jobs:
       # build-provenance attestation for this exact tarball, naming this
       # workflow run and commit. --ignore-scripts: publishing a tarball runs no
       # lifecycle script, and the flag keeps it that way.
+      #
+      # NODE_AUTH_TOKEN is the fallback for a package's first version, when no
+      # trusted publisher can exist yet: set the repository secret NPM_TOKEN
+      # for that release. Left unset it is empty and the id-token exchange is
+      # what authenticates. The provenance attestation is the same either way.
       - name: Publish to NPM
         env:
           TARBALL: ${{ needs.package.outputs.tarball }}
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: npm publish "./package-out/${TARBALL}" --provenance --access public --ignore-scripts
 
       - name: Verify publication
