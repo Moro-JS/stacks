@@ -1,6 +1,6 @@
 import { createServerClient } from '@morojs/client/http';
 import { getT, serverClientOptions } from '@morojs/stacks/web/react';
-import { PageHeader } from '@stack/ui';
+import { PageHeader } from '@stack/ui/components/page-header';
 import { contract } from '@modules/demo-contract';
 import { PrivateTools } from '../components/private-tools';
 

@@ -1,17 +1,9 @@
 'use client';
 import { useT } from '@morojs/stacks/web/react';
-import {
-  Alert,
-  Button,
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@stack/ui';
+import { Button } from '@stack/ui/components/button';
+import { DialogCloseButton } from '@stack/ui/components/dialog-close-button';
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@stack/ui/components/dialog';
+import { Notice } from '@stack/ui/components/notice';
 import { useState } from 'react';
 import { billingApi, useBillingAction } from '../lib/use-billing-action';
 
@@ -30,10 +22,9 @@ export function CancelButton({ planName, endsOn }: { planName: string; endsOn: s
         setOpen(next);
       }}
     >
-      <DialogTrigger asChild>
-        <Button variant="outline">{t('billing.action.cancel')}</Button>
-      </DialogTrigger>
-      <DialogContent closeLabel={t('billing.cancel.close')}>
+      <DialogTrigger render={<Button variant="outline" />}>{t('billing.action.cancel')}</DialogTrigger>
+      <DialogContent showCloseButton={false}>
+        <DialogCloseButton label={t('billing.cancel.close')} />
         <DialogHeader>
           <DialogTitle>{t('billing.cancel.title')}</DialogTitle>
           <DialogDescription>
@@ -42,12 +33,10 @@ export function CancelButton({ planName, endsOn }: { planName: string; endsOn: s
               : t('billing.cancel.bodyNoDate', { plan: planName })}
           </DialogDescription>
         </DialogHeader>
-        {error ? <Alert variant="destructive">{error}</Alert> : null}
+        {error ? <Notice variant="destructive">{error}</Notice> : null}
         <DialogFooter>
-          <DialogClose asChild>
-            <Button variant="outline" disabled={pending}>
-              {t('billing.cancel.keep')}
-            </Button>
+          <DialogClose render={<Button variant="outline" disabled={pending} />}>
+            {t('billing.cancel.keep')}
           </DialogClose>
           <Button
             variant="destructive"

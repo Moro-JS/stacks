@@ -1,7 +1,9 @@
 'use client';
 import { useRouter } from 'next/navigation';
 import { useT } from '@morojs/stacks/web/react';
-import { Button, FormField, Input } from '@stack/ui';
+import { Button } from '@stack/ui/components/button';
+import { FormField } from '@stack/ui/components/form-field';
+import { Input } from '@stack/ui/components/input';
 import { PASSWORD_MIN_LENGTH, forms } from '@modules/auth-contract';
 import { PageLink } from './page-link';
 import { useState } from 'react';

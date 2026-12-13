@@ -179,8 +179,10 @@ describe('renderBaseTemplate', () => {
       'apps/web/src/api.ts',
       'apps/web/src/session.ts',
       'apps/web/messages/en.json',
-      'packages/ui/src/index.ts',
-      'packages/ui/src/styles.css',
+      'apps/web/components.json',
+      'packages/ui/components.json',
+      'packages/ui/src/lib/utils.ts',
+      'packages/ui/src/styles/globals.css',
     ]) {
       expect(paths).toContain(p);
     }
@@ -196,35 +198,66 @@ describe('renderBaseTemplate', () => {
       expect(web.scripts.start).toBe('node start.mjs');
       expect(files['apps/web/start.mjs']).toContain('.next/standalone/apps/web/server.js');
       const ui = json(files, 'packages/ui/package.json');
-      for (const dep of ['dialog', 'dropdown-menu', 'select', 'tabs', 'checkbox', 'toast']) {
-        expect(ui.dependencies[`@radix-ui/react-${dep}`]).toBeDefined();
+      for (const dep of [
+        '@base-ui/react',
+        'class-variance-authority',
+        'cn',
+        'lucide-react',
+        'next-themes',
+        'sonner',
+        'tw-animate-css',
+      ]) {
+        expect(ui.dependencies[dep]).toBeDefined();
       }
+      expect(ui.dependencies['@radix-ui/react-toast']).toBeUndefined();
+      expect(Object.keys(ui.exports)).toEqual([
+        './globals.css',
+        './lib/*',
+        './components/*',
+        './hooks/*',
+      ]);
     }
     const files = renderBaseTemplate(base());
-    const index = files['packages/ui/src/index.ts'];
+    // Real shadcn/ui: the same style, base colour and icon library in both packages, and the
+    // aliases a `shadcn add` run in apps/web needs to write into packages/ui.
+    const webJson = JSON.parse(files['apps/web/components.json']);
+    const uiJson = JSON.parse(files['packages/ui/components.json']);
+    for (const key of ['style', 'iconLibrary']) expect(webJson[key]).toBe(uiJson[key]);
+    expect(webJson.tailwind.baseColor).toBe(uiJson.tailwind.baseColor);
+    expect(webJson.aliases.ui).toBe('@stack/ui/components');
+    expect(webJson.aliases.utils).toBe('@stack/ui/lib/utils');
+    expect(uiJson.aliases.components).toBe('@stack/ui/components');
+    expect(json(files, 'apps/web/tsconfig.json').compilerOptions.paths['@stack/ui/*']).toEqual([
+      '../../packages/ui/src/*',
+    ]);
     for (const name of [
-      'Button',
-      'Input',
-      'Label',
-      'Textarea',
-      'Select',
-      'Checkbox',
-      'Card',
-      'Dialog',
-      'DropdownMenu',
-      'Tabs',
-      'Table',
-      'Badge',
-      'Avatar',
-      'Alert',
-      'Skeleton',
-      'EmptyState',
-      'PageHeader',
-      'FormField',
-      'Toaster',
-      'cn',
+      'alert',
+      'avatar',
+      'badge',
+      'button',
+      'card',
+      'checkbox',
+      'dialog',
+      'dropdown-menu',
+      'input',
+      'label',
+      'select',
+      'sheet',
+      'skeleton',
+      'sonner',
+      'table',
+      'tabs',
+      'textarea',
+      'empty-state',
+      'form-field',
+      'page-header',
     ]) {
-      expect(index).toMatch(new RegExp(`\\b${name}\\b`));
+      expect(files[`packages/ui/src/components/${name}.tsx`]).toBeDefined();
+    }
+    expect(files['packages/ui/src/index.ts']).toBeUndefined();
+    // Nothing imports the old barrel.
+    for (const [path, content] of Object.entries(files)) {
+      if (/\.tsx?$/.test(path)) expect(content).not.toMatch(/from '@stack\/ui'/);
     }
     // Every `t('shell.…')` the shell's source asks for is in its catalog.
     const catalog = JSON.parse(files['apps/web/messages/en.json']) as Record<string, string>;

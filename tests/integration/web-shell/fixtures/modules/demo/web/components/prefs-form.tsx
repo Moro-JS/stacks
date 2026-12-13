@@ -1,17 +1,11 @@
 'use client';
 import { useT } from '@morojs/stacks/web/react';
-import {
-  Button,
-  Checkbox,
-  FormField,
-  Label,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-  toast,
-} from '@stack/ui';
+import { Button } from '@stack/ui/components/button';
+import { Checkbox } from '@stack/ui/components/checkbox';
+import { FormField } from '@stack/ui/components/form-field';
+import { Label } from '@stack/ui/components/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@stack/ui/components/select';
+import { toast } from '@stack/ui/lib/toast';
 import { useState } from 'react';
 
 export function PrefsForm() {
@@ -22,7 +16,7 @@ export function PrefsForm() {
       className="grid max-w-sm gap-5"
       onSubmit={e => {
         e.preventDefault();
-        toast({ title: t('demo.settings.saved'), variant: 'success' });
+        toast.success(t('demo.settings.saved'));
       }}
     >
       <div className="flex items-center gap-2">
@@ -31,8 +25,14 @@ export function PrefsForm() {
       </div>
       <FormField label={t('demo.settings.theme')}>
         {field => (
-          <Select defaultValue="comfortable">
-            <SelectTrigger {...field}>
+          <Select
+            defaultValue="comfortable"
+            items={[
+              { value: 'compact', label: t('demo.settings.compact') },
+              { value: 'comfortable', label: t('demo.settings.comfortable') },
+            ]}
+          >
+            <SelectTrigger className="w-full" {...field}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

@@ -17,6 +17,7 @@ export const IMPLICIT_VERSIONS: Readonly<Record<string, string>> = {
   '@morojs/client': '^0.2.0',
   '@morojs/stacks': '^1.0.0',
   '@morojs/moro': '^1.9.5',
+  'lucide-react': '^1.91.0',
   react: '^19.3.1',
   'react-dom': '^19.3.1',
   next: '^16.5.1',

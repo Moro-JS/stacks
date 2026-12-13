@@ -2,7 +2,8 @@
 // Replaces the root layout when it fails, so there is no provider, no session and no server state
 // here: the project's own catalog is read directly and the page brings its own <html>.
 import { createT } from '@morojs/stacks/web';
-import { Button, EmptyState } from '@stack/ui';
+import { Button } from '@stack/ui/components/button';
+import { EmptyState } from '@stack/ui/components/empty-state';
 import { projectMessages } from '../src/catalogs';
 import './globals.css';
 

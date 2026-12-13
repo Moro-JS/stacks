@@ -1,21 +1,11 @@
 import { createServerClient } from '@morojs/client/http';
 import { hasPermission } from '@morojs/stacks/web';
 import { getSession, getT, serverClientOptions } from '@morojs/stacks/web/react';
-import {
-  Alert,
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  EmptyState,
-  PageHeader,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@stack/ui';
+import { Card, CardContent, CardHeader, CardTitle } from '@stack/ui/components/card';
+import { EmptyState } from '@stack/ui/components/empty-state';
+import { Notice } from '@stack/ui/components/notice';
+import { PageHeader } from '@stack/ui/components/page-header';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@stack/ui/components/table';
 import { contract } from '@modules/tenancy-contract';
 import { InviteForm } from '../components/invite-form';
 import { RevokeInviteButton } from '../components/revoke-invite-button';
@@ -39,9 +29,9 @@ export default async function InvitesPage() {
     return (
       <>
         <PageHeader title={t('tenancy.invites.title')} />
-        <Alert variant="warning" title={t('tenancy.invites.noAccess.title')}>
+        <Notice variant="warning" title={t('tenancy.invites.noAccess.title')}>
           {t('tenancy.invites.noAccess.description')}
-        </Alert>
+        </Notice>
       </>
     );
   }

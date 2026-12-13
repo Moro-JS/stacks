@@ -1,6 +1,10 @@
 'use client';
 import { useT } from '@morojs/stacks/web/react';
-import { Alert, Button, FormField, Input, toast } from '@stack/ui';
+import { Button } from '@stack/ui/components/button';
+import { FormField } from '@stack/ui/components/form-field';
+import { Input } from '@stack/ui/components/input';
+import { Notice } from '@stack/ui/components/notice';
+import { toast } from '@stack/ui/lib/toast';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition, type FormEvent } from 'react';
 import { errorKey } from '../lib/errors';
@@ -26,7 +30,7 @@ export function CreateOrgForm() {
       // Work in the new organisation straight away.
       chooseOrg(org.id);
       setName('');
-      toast({ title: t('tenancy.orgs.create.done', { name: org.name }), variant: 'success' });
+      toast.success(t('tenancy.orgs.create.done', { name: org.name }));
       startRefresh(() => router.refresh());
     } catch (err) {
       setError(errorKey(err));
@@ -37,7 +41,7 @@ export function CreateOrgForm() {
 
   return (
     <form onSubmit={submit} className="grid max-w-md gap-4">
-      {error ? <Alert variant="destructive">{t(error)}</Alert> : null}
+      {error ? <Notice variant="destructive">{t(error)}</Notice> : null}
       <FormField label={t('tenancy.orgs.create.name')} required>
         {field => (
           <Input

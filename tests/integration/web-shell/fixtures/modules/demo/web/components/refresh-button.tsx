@@ -1,6 +1,6 @@
 'use client';
 import { useT } from '@morojs/stacks/web/react';
-import { Button } from '@stack/ui';
+import { Button } from '@stack/ui/components/button';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 

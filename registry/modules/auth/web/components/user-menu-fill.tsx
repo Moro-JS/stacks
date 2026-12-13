@@ -2,7 +2,8 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useT } from '@morojs/stacks/web/react';
-import { DropdownMenuItem, Icon } from '@stack/ui';
+import { DropdownMenuItem } from '@stack/ui/components/dropdown-menu';
+import { Icon } from '@stack/ui/components/icon';
 import { signOut } from '../lib/client';
 
 /** Adds the account link and Sign out to the shell's user menu. */
@@ -11,14 +12,12 @@ export default function UserMenuFill() {
   const router = useRouter();
   return (
     <>
-      <DropdownMenuItem asChild>
-        <Link href="/settings/account">
-          <Icon name="user" />
-          {t('auth.menu.account')}
-        </Link>
+      <DropdownMenuItem render={<Link href="/settings/account" />}>
+        <Icon name="user" />
+        {t('auth.menu.account')}
       </DropdownMenuItem>
       <DropdownMenuItem
-        onSelect={async () => {
+        onClick={async () => {
           await signOut();
           router.push('/login');
           // The session is read on the server: render the page again so nothing of it is kept.

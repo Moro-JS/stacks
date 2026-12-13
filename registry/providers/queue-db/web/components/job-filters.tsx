@@ -1,15 +1,9 @@
 'use client';
 import { useT } from '@morojs/stacks/web/react';
-import {
-  Button,
-  FormField,
-  Input,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@stack/ui';
+import { Button } from '@stack/ui/components/button';
+import { FormField } from '@stack/ui/components/form-field';
+import { Input } from '@stack/ui/components/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@stack/ui/components/select';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { JOBS_PATH, JOB_STATUSES } from './constants';
@@ -41,8 +35,16 @@ export function JobFilters({ status, name }: { status?: string; name?: string })
     >
       <FormField label={t('queue-db.filters.status')} className="w-44">
         {field => (
-          <Select name="status" value={statusValue} onValueChange={setStatus}>
-            <SelectTrigger {...field}>
+          <Select
+            name="status"
+            value={statusValue}
+            onValueChange={value => setStatus(value ?? ALL)}
+            items={[
+              { value: ALL, label: t('queue-db.filters.statusAll') },
+              ...JOB_STATUSES.map(s => ({ value: s, label: t(`queue-db.status.${s}`) })),
+            ]}
+          >
+            <SelectTrigger className="w-full" {...field}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

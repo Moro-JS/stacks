@@ -1,17 +1,10 @@
 'use client';
 import { useT } from '@morojs/stacks/web/react';
-import {
-  Alert,
-  Button,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@stack/ui';
-import { useState, type ReactNode } from 'react';
+import { Button } from '@stack/ui/components/button';
+import { DialogCloseButton } from '@stack/ui/components/dialog-close-button';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@stack/ui/components/dialog';
+import { Notice } from '@stack/ui/components/notice';
+import { useState, type ReactElement, type ReactNode } from 'react';
 import { errorKey } from '../lib/errors';
 
 /**
@@ -58,13 +51,14 @@ export function ConfirmDialog({
         if (next) setError(null);
       }}
     >
-      <DialogTrigger asChild>{trigger}</DialogTrigger>
-      <DialogContent closeLabel={t('tenancy.dialog.close')}>
+      <DialogTrigger render={trigger as ReactElement} />
+      <DialogContent showCloseButton={false}>
+        <DialogCloseButton label={t('tenancy.dialog.close')} />
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
-        {error ? <Alert variant="destructive">{t(error)}</Alert> : null}
+        {error ? <Notice variant="destructive">{t(error)}</Notice> : null}
         <DialogFooter>
           <Button variant="outline" disabled={busy} onClick={() => setOpen(false)}>
             {t('tenancy.dialog.cancel')}

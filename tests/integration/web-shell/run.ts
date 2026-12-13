@@ -339,7 +339,7 @@ async function runCombination(
           .map(([, c]) => c)
           .join('\n');
         // A class only the UI package uses, one only a module uses, and the colour scheme switch.
-        for (const needle of ['.bg-sidebar', '.tracking-tighter', 'color-scheme:dark']) {
+        for (const needle of ['.bg-sidebar', '.tracking-tighter', '.dark{']) {
           check(css.includes(needle), `the stylesheet has no ${needle}`);
         }
       });

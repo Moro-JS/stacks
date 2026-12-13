@@ -1,5 +1,6 @@
 import { Slot, getSession, getShell, getT } from '@morojs/stacks/web/react';
-import { EmptyState, PageHeader } from '@stack/ui';
+import { EmptyState } from '@stack/ui/components/empty-state';
+import { PageHeader } from '@stack/ui/components/page-header';
 
 export default async function Dashboard() {
   const [t, session] = [await getT(), await getSession()];

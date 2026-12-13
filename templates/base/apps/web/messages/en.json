@@ -33,6 +33,5 @@
   "shell.api.title": "The API is not reachable",
   "shell.api.description": "The web app could not get a session from the API. Check that it is running and that API_INTERNAL_URL points at it, then try again.",
   "shell.loading": "Loading",
-  "shell.toast.dismiss": "Dismiss",
   "shell.toast.region": "Notifications"
 }

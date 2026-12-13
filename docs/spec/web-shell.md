@@ -50,7 +50,7 @@ export default defineWebModule({
 
 An item with a `permission` is shown only to callers who hold it. This is presentation only. The api enforces the permission on every request regardless.
 
-`web/` may import its own contract package, `@stack/ui`, `@morojs/stacks/web`, `@morojs/client`, React and Next. It cannot import any server package: it is not a dependency, so it does not resolve.
+`web/` may import its own contract package, `@stack/ui/...` (for example `@stack/ui/components/button`), `@morojs/stacks/web`, `@morojs/client`, React, Next and `lucide-react`. It cannot import any server package: it is not a dependency, so it does not resolve.
 
 ## Pages and layouts
 
@@ -121,7 +121,7 @@ The side list is drawn by the app layout for any path under `/settings`, not by 
 ## Notes for module authors
 
 - A component that uses a shell hook or an interactive primitive needs `'use client'`.
-- Tailwind only scans what it is told to: the project's stylesheet lists `packages/ui` and `modules` as sources, so classes used in module files are generated.
+- Tailwind only scans what it is told to: the app's stylesheet (`apps/web/app/globals.css`) lists `packages/ui` and `modules` as sources, so classes used in module files are generated.
 - The text of items a caller may not see is left out of the page, so a hidden nav label cannot be read from the page source.
 - The server helpers (`getT`, `getSession`, `serverClientOptions`, `Slot`) work in any server render, including a page reached by clicking a link. A module calls nothing first.
 - Layouts do not run again on a client-side navigation within one layout group, so the sign-in redirect and the navigation frame are decided on a full request, on `router.refresh()`, or when moving between layout groups. After changing the session or the organisation, call `router.refresh()`.
@@ -133,7 +133,7 @@ Next.js renders only the segments that changed on a client-side navigation, in a
 
 ## Colour scheme
 
-The user menu offers system, light and dark. The choice is a cookie, read on the server and set on the document before first paint, so there is no flash. Colours are CSS variables with light and dark values in one stylesheet.
+The user menu offers system, light and dark, set up the way the shadcn/ui dark-mode guide for Next.js sets it up: `next-themes` with `attribute="class"`, `defaultTheme="system"` and `enableSystem`, wrapped by `apps/web/src/components/theme-provider.tsx` and mounted in the root layout. The choice is kept in local storage and put on `<html>` as the `dark` class before first paint, so there is no flash. `<html>` carries `suppressHydrationWarning` because that class is the one thing the server cannot know. Colours are CSS variables with light values in `:root` and dark values in `.dark`, in `packages/ui/src/styles/globals.css`, so a component added later by the shadcn CLI themes correctly in both.
 
 ## Text
 
@@ -168,13 +168,44 @@ During a server render, a 401 from an api call made with `serverClientOptions()`
 
 The project's own pages can use every installed contract at once: `gen` writes `apps/web/src/contracts.gen.ts`, and the template wraps it as `serverApi()` (in `src/api.ts`) and `useApi()` (in `src/api-client.ts`).
 
-## UI primitives (`packages/ui`)
+## UI components (`packages/ui`)
 
-`@stack/ui` is source in the project, in the shadcn style: Tailwind CSS 4 and accessible primitives. Module UI uses only these components, so a project restyles every module by editing one package.
+`@stack/ui` is a shadcn/ui package, set up the way shadcn's monorepo guide lays it out: Tailwind CSS 4, the `base-nova` style on Base UI, the `neutral` base colour, `lucide-react` icons and `class-variance-authority`. Both `packages/ui` and `apps/web` have a `components.json` with the same style, base colour and icon library, so the documented command works unchanged:
 
-First set: `Button`, `Input`, `Label`, `Textarea`, `Select`, `Checkbox`, `Card`, `Dialog`, `DropdownMenu`, `Tabs`, `Table`, `Badge`, `Avatar`, `Alert`, `Skeleton`, `EmptyState`, `PageHeader`, `FormField`, `Toaster`, and `cn`.
+```
+cd apps/web
+npx shadcn@latest add accordion
+```
 
-Colours, radii and fonts are CSS variables in one file, with light and dark values.
+The component is written to `packages/ui/src/components/accordion.tsx`, its dependencies are added to `packages/ui/package.json`, and any CSS it needs goes into `packages/ui/src/styles/globals.css`. Nothing else needs editing.
+
+```
+packages/ui/
+├─ components.json
+├─ package.json            exports: ./globals.css, ./components/*, ./lib/*, ./hooks/*
+└─ src/
+   ├─ components/          the shadcn components, and Stacks' own beside them
+   ├─ lib/utils.ts         cn(), as the CLI writes it; lib/toast.ts re-exports sonner's toast
+   ├─ hooks/               created by the CLI when a component needs one
+   └─ styles/globals.css   Tailwind, tw-animate-css, the theme variables
+```
+
+Every component is imported from its own file, the way shadcn's monorepo guide shows:
+
+```tsx
+import { Button } from '@stack/ui/components/button';
+import { cn } from '@stack/ui/lib/utils';
+```
+
+There is no barrel file; a component the CLI adds later is used exactly like the shipped ones. `apps/web/tsconfig.json` maps `@stack/ui/*` to `packages/ui/src/*`, and `next.config.mjs` transpiles the package.
+
+Shipped from the shadcn registry, unchanged: `alert`, `avatar`, `badge`, `button`, `card`, `checkbox`, `dialog`, `dropdown-menu`, `input`, `label`, `select`, `sheet`, `skeleton`, `sonner`, `table`, `tabs`, `textarea`. Toasts are shadcn's `sonner`: mount `Toaster` from `@stack/ui/components/sonner` once (the root layout does) and call `toast.success(...)` or `toast.error(...)` from `@stack/ui/lib/toast`.
+
+Stacks' own components, for what the shell needs and shadcn has no equivalent of, built on the shadcn ones and kept beside them: `PageHeader`, `EmptyState`, `FormField` (label, control, hint and error wired for assistive technology), `Notice` (an `Alert` with an icon, a tone and a title), `StatusBadge` (a `Badge` coloured by what it reports), `UserAvatar`, `DialogCloseButton` (a close button with a label you supply) and `Icon` (maps the names a module gives in `nav[].icon` to lucide icons).
+
+These components use Base UI, so a trigger that renders another element takes `render`, not `asChild`: `<DropdownMenuItem render={<Link href="/settings" />}>`. A `Select` is given `items` so the trigger can show the chosen label.
+
+Colours, radii and fonts are CSS variables in `styles/globals.css`, with light and dark values. Editing them restyles every module at once.
 
 ## What `gen` writes for the web app
 

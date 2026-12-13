@@ -1,6 +1,7 @@
 import { createServerClient } from '@morojs/client/http';
 import { getSession, getT, serverClientOptions } from '@morojs/stacks/web/react';
-import { EmptyState, PageHeader } from '@stack/ui';
+import { EmptyState } from '@stack/ui/components/empty-state';
+import { PageHeader } from '@stack/ui/components/page-header';
 import { contract } from '@modules/tenancy-contract';
 import { LeaveOrg } from '../components/leave-org';
 import { MembersTable } from '../components/members-table';

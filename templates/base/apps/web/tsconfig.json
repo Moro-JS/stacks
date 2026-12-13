@@ -10,6 +10,7 @@
     "plugins": [{ "name": "next" }],
     "paths": {
       "@/*": ["./src/*"],
+      "@stack/ui/*": ["../../packages/ui/src/*"],
       "react": ["./node_modules/@types/react", "../../node_modules/@types/react"],
       "react/jsx-runtime": ["./node_modules/@types/react/jsx-runtime", "../../node_modules/@types/react/jsx-runtime"],
       "react/jsx-dev-runtime": ["./node_modules/@types/react/jsx-dev-runtime", "../../node_modules/@types/react/jsx-dev-runtime"]

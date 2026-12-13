@@ -1,21 +1,11 @@
 import { createServerClient } from '@morojs/client/http';
 import { getSession, getT, serverClientOptions } from '@morojs/stacks/web/react';
-import {
-  Badge,
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-  EmptyState,
-  PageHeader,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@stack/ui';
+import { Badge } from '@stack/ui/components/badge';
+import { StatusBadge } from '@stack/ui/components/status-badge';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@stack/ui/components/card';
+import { EmptyState } from '@stack/ui/components/empty-state';
+import { PageHeader } from '@stack/ui/components/page-header';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@stack/ui/components/table';
 import { contract } from '@modules/tenancy-contract';
 import { CreateOrgForm } from '../components/create-org-form';
 import { SwitchOrgButton } from '../components/switch-org-button';
@@ -63,7 +53,7 @@ export default async function OrgsPage() {
                     <TableCell>{t(`tenancy.role.${org.role}`)}</TableCell>
                     <TableCell className="text-right">
                       {current ? (
-                        <Badge variant="success">{t('tenancy.current')}</Badge>
+                        <StatusBadge tone="success">{t('tenancy.current')}</StatusBadge>
                       ) : (
                         <SwitchOrgButton id={org.id} name={org.name} />
                       )}

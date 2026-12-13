@@ -1,15 +1,9 @@
 'use client';
 import { useT } from '@morojs/stacks/web/react';
-import {
-  Button,
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-  FormField,
-  Input,
-} from '@stack/ui';
+import { Button } from '@stack/ui/components/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@stack/ui/components/card';
+import { FormField } from '@stack/ui/components/form-field';
+import { Input } from '@stack/ui/components/input';
 import { PASSWORD_MIN_LENGTH, forms } from '@modules/auth-contract';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';

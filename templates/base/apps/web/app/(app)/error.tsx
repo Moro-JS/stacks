@@ -1,6 +1,7 @@
 'use client';
 import { useT } from '@morojs/stacks/web/react';
-import { Button, EmptyState } from '@stack/ui';
+import { Button } from '@stack/ui/components/button';
+import { EmptyState } from '@stack/ui/components/empty-state';
 
 // Inside the frame, so a page that fails leaves the navigation in place.
 export default function AppError({ reset }: { error: Error & { digest?: string }; reset: () => void }) {

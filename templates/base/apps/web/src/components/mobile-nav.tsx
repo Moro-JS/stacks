@@ -1,12 +1,14 @@
 'use client';
+import { Button } from '@stack/ui/components/button';
+import { Icon } from '@stack/ui/components/icon';
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-  DialogTrigger,
-  Icon,
-} from '@stack/ui';
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetDescription,
+  SheetTitle,
+  SheetTrigger,
+} from '@stack/ui/components/sheet';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 
@@ -27,18 +29,24 @@ export function MobileNav({
   // Following a link inside the drawer is a navigation; the drawer should not stay over the page.
   useEffect(() => setOpen(false), [pathname]);
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger
-        className="inline-flex size-9 items-center justify-center rounded-md hover:bg-accent md:hidden"
+    <Sheet open={open} onOpenChange={setOpen}>
+      <SheetTrigger
+        render={<Button variant="ghost" size="icon" className="md:hidden" />}
         aria-label={openLabel}
       >
         <Icon name="menu" className="size-5" />
-      </DialogTrigger>
-      <DialogContent variant="drawer" closeLabel={closeLabel} className="flex flex-col bg-sidebar">
-        <DialogTitle className="sr-only">{title}</DialogTitle>
-        <DialogDescription className="sr-only">{title}</DialogDescription>
+      </SheetTrigger>
+      <SheetContent side="left" showCloseButton={false} className="bg-sidebar">
+        <SheetTitle className="sr-only">{title}</SheetTitle>
+        <SheetDescription className="sr-only">{title}</SheetDescription>
+        <SheetClose
+          render={<Button variant="ghost" size="icon-sm" className="absolute right-2 top-2" />}
+          aria-label={closeLabel}
+        >
+          <Icon name="x" />
+        </SheetClose>
         {children}
-      </DialogContent>
-    </Dialog>
+      </SheetContent>
+    </Sheet>
   );
 }

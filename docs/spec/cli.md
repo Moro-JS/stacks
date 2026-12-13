@@ -163,9 +163,10 @@ apps/web/
   package.json  tsconfig.json  next.config.mjs  postcss.config.mjs  Dockerfile
   proxy.ts  start.mjs
   app/                         the layouts (app), (auth), (bare); error and not-found pages; health/route.ts
-  src/                         the shell: session, typed client, navigation, settings, colour scheme
+  src/                         the shell: session, typed client, navigation, settings, theme provider
+  components.json              shadcn/ui configuration (writes into packages/ui)
   messages/en.json             the project's own text and overrides of module text
-packages/ui/                   @stack/ui: the components every module's UI is built from
+packages/ui/                   @stack/ui: the shadcn/ui components every module's UI is built from (components.json, src/components, src/lib, src/styles/globals.css)
 ```
 
 `create` adds what depends on the answers: `moro.stack.json`, `moro.lock.json`, `.env`, `pnpm-workspace.yaml` (pnpm only), `deploy/values.yaml`, and everything `gen` writes (`packages/db`, the `*.gen.*` files, `deploy/compose.yaml`, `deploy/helm`, `.env.example`).

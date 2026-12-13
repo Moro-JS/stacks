@@ -1,5 +1,5 @@
 'use client';
-import { Button } from '@stack/ui';
+import { Button } from '@stack/ui/components/button';
 import { useRouter } from 'next/navigation';
 import { useTransition, type ReactNode } from 'react';
 

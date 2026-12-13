@@ -1,18 +1,9 @@
 import { Slot, getSession, getShell, getT } from '@morojs/stacks/web/react';
-import {
-  Avatar,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-  Icon,
-  buttonVariants,
-} from '@stack/ui';
-import { cookies } from 'next/headers';
+import { buttonVariants } from '@stack/ui/components/button';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@stack/ui/components/dropdown-menu';
+import { Icon } from '@stack/ui/components/icon';
+import { UserAvatar } from '@stack/ui/components/user-avatar';
 import Link from 'next/link';
-import { SCHEME_COOKIE, parseScheme } from '../color-scheme';
 import { ColorSchemeMenu } from './color-scheme-menu';
 
 export async function UserMenu() {
@@ -31,30 +22,29 @@ export async function UserMenu() {
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label={t('shell.user.menu')}
-        className="flex items-center gap-2 rounded-full p-0.5 hover:bg-accent"
+        className="flex items-center gap-2 rounded-full p-0.5 outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50"
       >
-        <Avatar name={label} size="sm" />
+        <UserAvatar name={label} size="sm" />
         <Icon name="chevron-down" className="mr-1.5 hidden opacity-60 sm:block" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent>
-        <DropdownMenuLabel>
-          <span className="block max-w-56 truncate">{label}</span>
-          {user.name ? (
-            <span className="block max-w-56 truncate text-xs font-normal text-muted-foreground">
-              {user.email}
-            </span>
-          ) : null}
-        </DropdownMenuLabel>
+      <DropdownMenuContent align="end" sideOffset={6} className="w-auto min-w-48">
+        <DropdownMenuGroup>
+          <DropdownMenuLabel className="text-sm font-medium text-foreground">
+            <span className="block max-w-56 truncate">{label}</span>
+            {user.name ? (
+              <span className="block max-w-56 truncate text-xs font-normal text-muted-foreground">
+                {user.email}
+              </span>
+            ) : null}
+          </DropdownMenuLabel>
+        </DropdownMenuGroup>
         <DropdownMenuSeparator />
-        <DropdownMenuItem asChild>
-          <Link href="/settings">
-            <Icon name="settings" />
-            {t('shell.nav.settings')}
-          </Link>
+        <DropdownMenuItem render={<Link href="/settings" />}>
+          <Icon name="settings" />
+          {t('shell.nav.settings')}
         </DropdownMenuItem>
         <Slot name="shell.user-menu" />
         <ColorSchemeMenu
-          initial={parseScheme((await cookies()).get(SCHEME_COOKIE)?.value)}
           label={t('shell.scheme.label')}
           names={{
             system: t('shell.scheme.system'),

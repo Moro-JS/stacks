@@ -1,22 +1,14 @@
 'use client';
 import { useT } from '@morojs/stacks/web/react';
-import {
-  Badge,
-  Button,
-  Table,
-  TableBody,
-  TableCaption,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@stack/ui';
+import { StatusBadge } from '@stack/ui/components/status-badge';
+import { Button } from '@stack/ui/components/button';
+import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from '@stack/ui/components/table';
 import { useState } from 'react';
 import { queueApi, type Job } from './client';
 import { JobActions } from './job-actions';
 import { JobDetailDialog } from './job-detail-dialog';
 import { RelativeTime } from './relative-time';
-import { statusVariant } from './status';
+import { statusTone } from './status';
 
 function Row({ job, canManage }: { job: Job; canManage: boolean }) {
   const t = useT();
@@ -35,7 +27,7 @@ function Row({ job, canManage }: { job: Job; canManage: boolean }) {
         ) : null}
       </TableCell>
       <TableCell>
-        <Badge variant={statusVariant(job.status)}>{t(`queue-db.status.${job.status}`)}</Badge>
+        <StatusBadge tone={statusTone(job.status)}>{t(`queue-db.status.${job.status}`)}</StatusBadge>
       </TableCell>
       <TableCell className="whitespace-nowrap">
         {job.attempts} / {job.maxAttempts}

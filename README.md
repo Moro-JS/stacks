@@ -56,7 +56,7 @@ my-app/
 │     └─ web/         register.ts, pages, messages
 ├─ packages/
 │  ├─ db/             generated: the @stack/db package
-│  └─ ui/             shared UI primitives, owned by the project
+│  └─ ui/             shadcn/ui components (Tailwind 4), owned by the project
 ├─ deploy/            generated compose.yaml and helm/, plus your values.yaml
 ├─ moro.stack.json    what the project chose (database, providers, modules, registries)
 ├─ moro.lock.json     what was installed, with file hashes

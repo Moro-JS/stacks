@@ -1,5 +1,5 @@
 import { getT } from '@morojs/stacks/web/react';
-import { PageHeader } from '@stack/ui';
+import { PageHeader } from '@stack/ui/components/page-header';
 
 export default async function PlanPage() {
   const t = await getT();

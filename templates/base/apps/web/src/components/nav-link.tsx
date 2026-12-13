@@ -1,5 +1,6 @@
 'use client';
-import { Icon, cn } from '@stack/ui';
+import { Icon } from '@stack/ui/components/icon';
+import { cn } from '@stack/ui/lib/utils';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';

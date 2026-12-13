@@ -1,5 +1,5 @@
 import { getT } from '@morojs/stacks/web/react';
-import { Skeleton } from '@stack/ui';
+import { Skeleton } from '@stack/ui/components/skeleton';
 
 export default async function Loading() {
   const t = await getT();

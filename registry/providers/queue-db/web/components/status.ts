@@ -1,10 +1,10 @@
-import type { BadgeVariant } from '@stack/ui';
+import type { StatusTone } from '@stack/ui/components/status-badge';
 
-export const statusVariant = (status: string): BadgeVariant =>
+export const statusTone = (status: string): StatusTone =>
   status === 'failed'
     ? 'destructive'
     : status === 'done'
       ? 'success'
       : status === 'active'
-        ? 'default'
-        : 'secondary';
+        ? 'info'
+        : 'neutral';

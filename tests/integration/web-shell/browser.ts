@@ -632,74 +632,77 @@ export const browserChecks: BrowserCheck[] = [
   },
   {
     id: 'b7',
-    name: 'colour scheme: system, light, dark; kept in a cookie, set before first paint, no hydration warning',
+    name: 'colour scheme (next-themes): system, light, dark; kept in local storage, set before first paint, no hydration warning',
     async run(env) {
-      const { page, context } = await signedIn(env, MIA, 'light');
-      // Records every change of the attribute, from before the page's own scripts run.
+      const { page } = await signedIn(env, MIA, 'light');
+      // Records every change of <html class>, and when the first paint happened, from before the
+      // page's own scripts run: the class must be settled before anything is painted.
       await page.addInitScript(`
         window.__themeChanges = [];
+        window.__firstPaint = null;
         new MutationObserver(list => {
-          for (const m of list) if (m.attributeName === 'data-theme') window.__themeChanges.push(document.documentElement.getAttribute('data-theme'));
-        }).observe(document, { attributes: true, subtree: true, attributeFilter: ['data-theme'] });
+          for (const m of list) window.__themeChanges.push({ at: performance.now(), cls: document.documentElement.className });
+        }).observe(document, { attributes: true, subtree: true, attributeFilter: ['class'] });
+        new PerformanceObserver(l => {
+          for (const e of l.getEntries()) if (e.name === 'first-paint' && window.__firstPaint === null) window.__firstPaint = e.startTime;
+        }).observe({ type: 'paint', buffered: true });
       `);
       const root = () => page.locator('html');
-      const background = () =>
-        page.evaluate('getComputedStyle(document.body).backgroundColor') as Promise<string>;
+      const isDark = async () => ((await root().getAttribute('class')) ?? '').split(/\s+/).includes('dark');
+      // The pixel the browser paints for the page background (the colour may be written in oklch).
+      const luminance = async () =>
+        (await page.evaluate(`(() => {
+          const c = document.createElement('canvas'); c.width = c.height = 1;
+          const x = c.getContext('2d'); x.fillStyle = getComputedStyle(document.body).backgroundColor;
+          x.fillRect(0, 0, 1, 1); const d = x.getImageData(0, 0, 1, 1).data;
+          return (d[0] + d[1] + d[2]) / 3;
+        })()`)) as number;
+      const light = async () => (await luminance()) > 240;
+      const dark = async () => (await luminance()) < 40;
+      const stored = () => page.evaluate("localStorage.getItem('theme')") as Promise<string | null>;
       const choose = async (name: string) => {
         const menu = await openMenu(page);
         await menu.getByRole('menuitemradio', { name }).click();
-      };
-      const cookieIs = async (want: string | undefined) => {
-        const c = (await context.cookies(env.web)).find(x => x.name === 'scheme');
-        check(c?.value === want, `scheme cookie is ${String(c?.value)}, expected ${String(want)}`);
+        await page.getByRole('menu').waitFor({ state: 'hidden' });
       };
 
       await page.goto(`${env.web}/`);
       await dashboardSeen(page, MIA.name, 'dashboard');
-      check(
-        (await root().getAttribute('data-theme')) === null,
-        'a visitor with no choice has a forced scheme'
-      );
-      check(
-        (await background()) === 'rgb(255, 255, 255)',
-        `system on a light device is not light: ${await background()}`
-      );
+      check(!(await isDark()), 'a visitor with no choice on a light device got the dark class');
+      check(await light(), 'system on a light device is not light');
       await page.emulateMedia({ colorScheme: 'dark' });
-      check((await background()) === 'rgb(11, 16, 32)', 'system does not follow a dark device');
+      await page.waitForFunction("document.documentElement.classList.contains('dark')");
+      check(await dark(), 'system does not follow a dark device');
       await page.emulateMedia({ colorScheme: 'light' });
+      await page.waitForFunction("!document.documentElement.classList.contains('dark')");
 
       await choose('Dark');
-      await page.locator('html[data-theme="dark"]').waitFor();
-      check((await background()) === 'rgb(11, 16, 32)', 'dark did not apply');
-      await cookieIs('dark');
-      // The server reads the cookie, so the very first bytes of the page already say so.
+      await page.waitForFunction("document.documentElement.classList.contains('dark')");
+      check(await dark(), 'dark did not apply');
+      check((await stored()) === 'dark', `the stored choice is ${String(await stored())}, expected dark`);
+      // The root layout does not force a scheme on the server; next-themes sets it in the browser.
       const raw = await (
-        await fetch(`${env.web}/`, {
-          headers: { cookie: `test_user=${cookieValue(MIA)}; scheme=dark` },
-        })
+        await fetch(`${env.web}/`, { headers: { cookie: `test_user=${cookieValue(MIA)}` } })
       ).text();
-      check(
-        /<html[^>]*data-theme="dark"/.test(raw),
-        'the server-rendered <html> does not carry the chosen scheme'
-      );
-      check(
-        !/<html[^>]*data-theme/.test(
-          await (
-            await fetch(`${env.web}/`, { headers: { cookie: `test_user=${cookieValue(MIA)}` } })
-          ).text()
-        ),
-        'the server forced a scheme nobody chose'
-      );
+      check(!/<html[^>]*class="[^"]*dark/.test(raw), 'the server forced a scheme nobody chose');
+      check(raw.includes('localStorage'), 'the page carries no script that applies the stored scheme');
 
       await page.reload();
       await dashboardSeen(page, MIA.name, 'dashboard after reload');
-      check((await root().getAttribute('data-theme')) === 'dark', 'dark did not survive a reload');
-      const changes = (await page.evaluate('window.__themeChanges')) as unknown[];
+      check(await isDark(), 'dark did not survive a reload');
+      const changes = (await page.evaluate('window.__themeChanges')) as { at: number; cls: string }[];
+      const firstPaint = (await page.evaluate('window.__firstPaint')) as number | null;
+      // Hydration may write the same class again; what matters is when "dark" first appeared.
+      const firstDark = changes.find(c => c.cls.split(/\s+/).includes('dark'));
       check(
-        changes.length === 0,
-        `the scheme attribute changed ${changes.length} time(s) while loading (a flash): ${JSON.stringify(changes)}`
+        firstPaint !== null && firstDark !== undefined && firstDark.at < firstPaint,
+        `the dark class arrived after the first paint (a flash): ${JSON.stringify({ changes, firstPaint })}`
       );
-      check((await background()) === 'rgb(11, 16, 32)', 'dark is not applied after reload');
+      check(
+        changes.every(c => c.cls.split(/\s+/).includes('dark')),
+        `the scheme class flickered while loading: ${JSON.stringify(changes)}`
+      );
+      check(await dark(), 'dark is not applied after reload');
       const menu = await openMenu(page);
       check(
         (await menu.getByRole('menuitemradio', { name: 'Dark' }).getAttribute('aria-checked')) ===
@@ -718,28 +721,23 @@ export const browserChecks: BrowserCheck[] = [
         'Demo list',
         'navigate in dark'
       );
-      check((await root().getAttribute('data-theme')) === 'dark', 'dark was lost on navigation');
+      check(await isDark(), 'dark was lost on navigation');
 
       await choose('Light');
-      await page.locator('html[data-theme="light"]').waitFor();
-      check((await background()) === 'rgb(255, 255, 255)', 'light did not apply');
-      await cookieIs('light');
+      await page.waitForFunction("!document.documentElement.classList.contains('dark')");
+      check(await light(), 'light did not apply');
+      check((await stored()) === 'light', 'the stored choice is not light');
       await page.emulateMedia({ colorScheme: 'dark' });
-      check(
-        (await background()) === 'rgb(255, 255, 255)',
-        'light did not hold against a dark device'
-      );
+      await page.waitForTimeout(300);
+      check(await light(), 'light did not hold against a dark device');
 
       await choose('System');
-      await page.waitForFunction("!document.documentElement.hasAttribute('data-theme')");
-      check((await background()) === 'rgb(11, 16, 32)', 'system on a dark device is not dark');
-      check(
-        (await context.cookies(env.web)).every(c => c.name !== 'scheme' || c.value === ''),
-        'choosing system left a scheme cookie behind'
-      );
+      await page.waitForFunction("document.documentElement.classList.contains('dark')");
+      check(await dark(), 'system on a dark device is not dark');
+      check((await stored()) === 'system', 'choosing system did not store system');
       await page.reload();
       await seen(page, 'Demo list', 'after choosing system and reloading');
-      check((await root().getAttribute('data-theme')) === null, 'system did not survive a reload');
+      check(await isDark(), 'system did not survive a reload');
     },
   },
   {

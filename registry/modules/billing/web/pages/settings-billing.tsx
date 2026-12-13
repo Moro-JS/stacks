@@ -1,20 +1,12 @@
 import { createServerClient } from '@morojs/client/http';
 import { hasPermission } from '@morojs/stacks/web';
 import { getLocale, getSession, getT, serverClientOptions } from '@morojs/stacks/web/react';
-import {
-  Alert,
-  Badge,
-  Card,
-  CardContent,
-  EmptyState,
-  PageHeader,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@stack/ui';
+import { StatusBadge } from '@stack/ui/components/status-badge';
+import { Card, CardContent } from '@stack/ui/components/card';
+import { EmptyState } from '@stack/ui/components/empty-state';
+import { Notice } from '@stack/ui/components/notice';
+import { PageHeader } from '@stack/ui/components/page-header';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@stack/ui/components/table';
 import { contract } from '@modules/billing-contract';
 import { CancelButton } from '../components/cancel-button';
 import { PlanButton } from '../components/plan-button';
@@ -26,12 +18,12 @@ import { effectivePlan, isLive } from '../lib/state';
 
 const STATUS_VARIANT = {
   active: 'success',
-  trialing: 'default',
+  trialing: 'info',
   past_due: 'warning',
-  canceled: 'secondary',
+  canceled: 'neutral',
   incomplete: 'warning',
 } as const;
-const INVOICE_VARIANT = { paid: 'success', open: 'warning', void: 'secondary' } as const;
+const INVOICE_VARIANT = { paid: 'success', open: 'warning', void: 'neutral' } as const;
 
 export default async function BillingSettingsPage({
   searchParams,
@@ -64,14 +56,14 @@ export default async function BillingSettingsPage({
       <PageHeader title={t('billing.page.title')} description={t('billing.page.description')} />
       <div className="grid gap-8">
         {config.provider === 'mock' ? (
-          <Alert variant="info" title={t('billing.mock.notice.title')}>
+          <Notice variant="info" title={t('billing.mock.notice.title')}>
             {t('billing.mock.notice')}
-          </Alert>
+          </Notice>
         ) : null}
         {checkout === 'success' || checkout === 'cancelled' ? (
-          <Alert variant={checkout === 'success' ? 'success' : 'info'}>
+          <Notice variant={checkout === 'success' ? 'success' : 'info'}>
             {t(`billing.checkout.${checkout}`)}
-          </Alert>
+          </Notice>
         ) : null}
 
         <section aria-labelledby="billing-current" className="grid gap-3">
@@ -79,21 +71,21 @@ export default async function BillingSettingsPage({
             {t('billing.current.title')}
           </h2>
           <Card>
-            <CardContent className="grid gap-4 pt-5">
+            <CardContent className="grid gap-4">
               <div className="flex flex-wrap items-center gap-3">
                 <span className="text-xl font-semibold" data-testid="current-plan">
                   {currentName}
                 </span>
-                <Badge variant={live ? STATUS_VARIANT[subscription.status] : 'secondary'}>
+                <StatusBadge tone={live ? STATUS_VARIANT[subscription.status] : 'neutral'}>
                   {live ? t(`billing.status.${subscription.status}`) : t('billing.status.active')}
-                </Badge>
+                </StatusBadge>
               </div>
               {canceling ? (
-                <Alert variant="warning" title={t('billing.canceling.title')}>
+                <Notice variant="warning" title={t('billing.canceling.title')}>
                   {end
                     ? t('billing.canceling.body', { plan: currentName, date: end })
                     : t('billing.canceling.bodyNoDate', { plan: currentName })}
-                </Alert>
+                </Notice>
               ) : live && end ? (
                 <p className="text-sm text-muted-foreground">
                   {t('billing.current.renews', { date: end })}
@@ -106,10 +98,10 @@ export default async function BillingSettingsPage({
                 <p className="text-sm text-muted-foreground">{t('billing.current.free')}</p>
               )}
               {live && subscription.status === 'past_due' ? (
-                <Alert variant="warning">{t('billing.current.pastDue')}</Alert>
+                <Notice variant="warning">{t('billing.current.pastDue')}</Notice>
               ) : null}
               {subscription?.status === 'incomplete' ? (
-                <Alert variant="info">{t('billing.current.incomplete')}</Alert>
+                <Notice variant="info">{t('billing.current.incomplete')}</Notice>
               ) : null}
               {canManage && live ? (
                 <div className="flex flex-wrap items-start gap-3">
@@ -176,9 +168,9 @@ export default async function BillingSettingsPage({
                     <TableCell>{formatDate(invoice.issuedAt, locale)}</TableCell>
                     <TableCell>{formatMoney(invoice.amount, invoice.currency, locale)}</TableCell>
                     <TableCell>
-                      <Badge variant={INVOICE_VARIANT[invoice.status]}>
+                      <StatusBadge tone={INVOICE_VARIANT[invoice.status]}>
                         {t(`billing.invoice.status.${invoice.status}`)}
-                      </Badge>
+                      </StatusBadge>
                     </TableCell>
                     <TableCell>
                       {invoice.hostedUrl ? (
