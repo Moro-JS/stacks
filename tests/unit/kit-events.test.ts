@@ -13,8 +13,8 @@ import {
   type StackEvent,
 } from '../../src/kit/index.js';
 
-// Ports 36260-36279 belong to this file.
-let nextPort = 36260;
+// Ports 26260-26279 belong to this file.
+let nextPort = 26260;
 
 const manifest = (name: string, extra: Record<string, unknown> = {}) => ({
   name,

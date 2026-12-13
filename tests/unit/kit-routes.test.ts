@@ -16,8 +16,8 @@ import {
   type Stack,
 } from '../../src/kit/index.js';
 
-// Ports 36230-36259 belong to this file.
-let nextPort = 36230;
+// Ports 26230-26259 belong to this file.
+let nextPort = 26230;
 
 const manifest = (name: string, extra: Record<string, unknown> = {}) => ({
   name,

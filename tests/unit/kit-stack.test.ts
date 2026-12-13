@@ -11,8 +11,10 @@ import {
   type Stack,
 } from '../../src/kit/index.js';
 
-// Ports 36200-36229 belong to this file.
-let nextPort = 36200;
+// Ports 26200-26229 belong to this file. Every port a unit test listens on is below 32768: Linux
+// gives out the ports above that for outgoing connections, so a fixed one up there is sometimes
+// already taken on a CI runner.
+let nextPort = 26200;
 const port = () => nextPort++;
 
 const manifest = (name: string, extra: Record<string, unknown> = {}) => ({

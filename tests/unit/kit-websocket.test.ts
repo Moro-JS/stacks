@@ -14,8 +14,8 @@ import {
 const wsPackage = 'ws';
 const WebSocketClient = (await import(wsPackage)).default as typeof WebSocket;
 
-// Ports 36710-36719 belong to this file.
-let nextPort = 36710;
+// Ports 26710-26719 belong to this file.
+let nextPort = 26710;
 
 const manifest = (name: string, extra: Record<string, unknown> = {}) => ({
   name,

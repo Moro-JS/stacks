@@ -267,7 +267,7 @@ describe('addModules', () => {
       path: relative(root, join(from, 'providers/fx-db-postgres')).split(sep).join('/'),
     });
 
-    const served = await serveDir(registry, 36420);
+    const served = await serveDir(registry, 26420);
     try {
       const root = await makeProjectDir({ registries: { default: served.url } });
       const result = await addModules(await loadProject(root), ['fx-notes@1.0.0']);

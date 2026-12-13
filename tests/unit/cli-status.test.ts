@@ -121,7 +121,7 @@ describe('diffModule', () => {
   test('fetches the base over HTTP', async () => {
     const { project, root, registry } = await installed();
     await writeFile(join(root, 'modules/fx-notes/server/tables.ts'), 'edited\n');
-    const served = await serveDir(registry, 36440);
+    const served = await serveDir(registry, 26440);
     try {
       const diff = await diffModule(project, 'fx-notes', {
         registries: { default: served.url },

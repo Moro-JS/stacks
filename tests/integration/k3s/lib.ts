@@ -450,7 +450,12 @@ export function diagnose(c: Cluster, ns: string): void {
   }
   for (const p of items) {
     if (!/migrate/.test(p.metadata.name)) continue;
-    run(`migrate logs ${p.metadata.name}`, ['logs', p.metadata.name, '--all-containers', '--tail=200']);
+    run(`migrate logs ${p.metadata.name}`, [
+      'logs',
+      p.metadata.name,
+      '--all-containers',
+      '--tail=200',
+    ]);
   }
   console.log(`===== end diagnostics for ${ns} =====\n`);
 }
