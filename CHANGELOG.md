@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.0.1 - 2026-12-14
+
+### Fixed
+
+- **`dev` shows what your modules log** — in 1.0.0 the quieter output of `dev` also hid every INFO line from installed modules and from the kit, because they print through the framework logger as `Moro:<module>`. The console mail provider prints each message there, so verification, password-reset and invite links did not appear in the terminal unless `dev --verbose` was used. Lines from installed modules and the kit are shown again; the framework's own start-up lines stay hidden.
+
 ## v1.0.0 - 2026-12-13
 
 First release.

@@ -1,6 +1,6 @@
 {
   "name": "@morojs/stacks",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "A full-stack, module-based platform on MoroJS: portable modules with their own API, tables and UI, on the database you choose.",
   "type": "module",
   "main": "dist/index.js",

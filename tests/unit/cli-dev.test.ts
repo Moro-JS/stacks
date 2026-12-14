@@ -5,6 +5,7 @@ import {
   isPortFree,
   pickPorts,
   planPorts,
+  projectLogNames,
   shouldHideLine,
   shouldHideWebLine,
   waitForReady,
@@ -121,10 +122,21 @@ describe('shouldHideLine', () => {
     expect(shouldHideLine(ansi('ERROR', 'Moro', 'boom'))).toBe(false);
   });
 
-  test('keeps module, kit and other contexts', () => {
+  test('keeps the lines of installed modules and of the kit, which print as Moro:<name>', () => {
+    const own = projectLogNames(['auth', 'mail-console', 'queue-db']);
+    expect(shouldHideLine(ansi('INFO', 'Moro:mail-console', 'To: a@b.c'), own)).toBe(false);
+    expect(shouldHideLine(ansi('INFO', 'Moro:auth', 'signed in'), own)).toBe(false);
+    expect(shouldHideLine(ansi('DEBUG', 'Moro:queue-db', 'claimed 2 jobs'), own)).toBe(false);
+    expect(shouldHideLine(ansi('INFO', 'Moro:Stack', 'started'), own)).toBe(false);
+    // The framework's own children are still hidden, and so is a module that is not installed.
+    expect(shouldHideLine(ansi('INFO', 'Moro:Router', 'UnifiedRouter initialized'), own)).toBe(
+      true
+    );
+    expect(shouldHideLine(ansi('INFO', 'Moro:billing', 'x'), own)).toBe(true);
+  });
+
+  test('keeps contexts that are not the framework logger at all', () => {
     expect(shouldHideLine(ansi('INFO', 'auth', 'signed in'))).toBe(false);
-    expect(shouldHideLine(ansi('INFO', 'mail-console', 'To: a@b.c'))).toBe(false);
-    expect(shouldHideLine(ansi('INFO', 'Stack', 'started'))).toBe(false);
     expect(shouldHideLine(ansi('INFO', 'Moroccan', 'not a Moro context'))).toBe(false);
   });
 

@@ -85,7 +85,10 @@ describe('checkSelection', () => {
     expect(problems.join('\n')).toMatch(/"feat" requires "queue"/);
     expect(problems.join('\n')).toMatch(/db-b" supports mysql, not postgres/);
     expect(problems.join('\n')).toMatch(/"feat" has tables but does not declare/);
-    expect(problems.join('\n')).toMatch(/"feat" needs @morojs\/stacks \^2\.0\.0, this is 1\.0\.0/);
+    // The version in the message is this package's own, whatever it currently is.
+    expect(problems.join('\n')).toMatch(
+      /"feat" needs @morojs\/stacks \^2\.0\.0, this is \d+\.\d+\.\d+/
+    );
   });
 
   test('db and queue are never provided by the kit, events always is', () => {
