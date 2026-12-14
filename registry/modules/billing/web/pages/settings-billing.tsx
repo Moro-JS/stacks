@@ -6,7 +6,14 @@ import { Card, CardContent } from '@stack/ui/components/card';
 import { EmptyState } from '@stack/ui/components/empty-state';
 import { Notice } from '@stack/ui/components/notice';
 import { PageHeader } from '@stack/ui/components/page-header';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@stack/ui/components/table';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@stack/ui/components/table';
 import { contract } from '@modules/billing-contract';
 import { CancelButton } from '../components/cancel-button';
 import { PlanButton } from '../components/plan-button';

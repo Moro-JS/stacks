@@ -2,7 +2,15 @@
 import { useT } from '@morojs/stacks/web/react';
 import { Button } from '@stack/ui/components/button';
 import { DialogCloseButton } from '@stack/ui/components/dialog-close-button';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@stack/ui/components/dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@stack/ui/components/dialog';
 import { Notice } from '@stack/ui/components/notice';
 import { useState, type ReactElement, type ReactNode } from 'react';
 import { errorKey } from '../lib/errors';

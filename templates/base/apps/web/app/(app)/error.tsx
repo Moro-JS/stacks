@@ -4,7 +4,12 @@ import { Button } from '@stack/ui/components/button';
 import { EmptyState } from '@stack/ui/components/empty-state';
 
 // Inside the frame, so a page that fails leaves the navigation in place.
-export default function AppError({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
+export default function AppError({
+  reset,
+}: {
+  error: Error & { digest?: string };
+  reset: () => void;
+}) {
   const t = useT();
   return (
     <EmptyState

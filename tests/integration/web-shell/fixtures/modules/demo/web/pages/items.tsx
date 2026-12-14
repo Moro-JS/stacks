@@ -2,7 +2,14 @@ import { createServerClient } from '@morojs/client/http';
 import { Slot, getSession, getT, serverClientOptions } from '@morojs/stacks/web/react';
 import { EmptyState } from '@stack/ui/components/empty-state';
 import { PageHeader } from '@stack/ui/components/page-header';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@stack/ui/components/table';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@stack/ui/components/table';
 import { contract } from '@modules/demo-contract';
 import Link from 'next/link';
 import { RefreshButton } from '../components/refresh-button';
@@ -48,7 +55,9 @@ export default async function ItemsPage() {
             <Link href="/boom">{t('demo.tour.boom')}</Link>
           </li>
           <li>
-            <Link href="/no-such-page" prefetch={false}>{t('demo.tour.missing')}</Link>
+            <Link href="/no-such-page" prefetch={false}>
+              {t('demo.tour.missing')}
+            </Link>
           </li>
         </ul>
       </section>

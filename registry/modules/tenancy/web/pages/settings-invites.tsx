@@ -5,7 +5,14 @@ import { Card, CardContent, CardHeader, CardTitle } from '@stack/ui/components/c
 import { EmptyState } from '@stack/ui/components/empty-state';
 import { Notice } from '@stack/ui/components/notice';
 import { PageHeader } from '@stack/ui/components/page-header';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@stack/ui/components/table';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@stack/ui/components/table';
 import { contract } from '@modules/tenancy-contract';
 import { InviteForm } from '../components/invite-form';
 import { RevokeInviteButton } from '../components/revoke-invite-button';

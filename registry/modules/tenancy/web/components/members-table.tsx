@@ -2,8 +2,21 @@
 import { usePermission, useSession, useT } from '@morojs/stacks/web/react';
 import { Badge } from '@stack/ui/components/badge';
 import { Button } from '@stack/ui/components/button';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@stack/ui/components/select';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@stack/ui/components/table';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@stack/ui/components/select';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@stack/ui/components/table';
 import { toast } from '@stack/ui/lib/toast';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
@@ -55,10 +68,12 @@ export function MembersTable({
     setError(null);
     try {
       await api.updateMemberRole({ params: { id: orgId, userId: member.userId }, body: { role } });
-      toast.success(t('tenancy.members.roleChanged', {
+      toast.success(
+        t('tenancy.members.roleChanged', {
           name: display(member, unknown),
           role: t(`tenancy.role.${role}`),
-        }));
+        })
+      );
       startRefresh(() => router.refresh());
     } catch (err) {
       setError({ userId: member.userId, key: errorKey(err) });

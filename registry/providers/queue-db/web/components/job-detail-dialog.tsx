@@ -3,7 +3,15 @@ import { useT } from '@morojs/stacks/web/react';
 import { StatusBadge } from '@stack/ui/components/status-badge';
 import { Button } from '@stack/ui/components/button';
 import { DialogCloseButton } from '@stack/ui/components/dialog-close-button';
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@stack/ui/components/dialog';
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@stack/ui/components/dialog';
 import { Notice } from '@stack/ui/components/notice';
 import { Skeleton } from '@stack/ui/components/skeleton';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -122,7 +130,9 @@ export function JobDetailDialog({
           </div>
         ) : null}
         <DialogFooter>
-          <DialogClose render={<Button variant="outline" />}>{t('queue-db.detail.close')}</DialogClose>
+          <DialogClose render={<Button variant="outline" />}>
+            {t('queue-db.detail.close')}
+          </DialogClose>
         </DialogFooter>
       </DialogContent>
     </Dialog>

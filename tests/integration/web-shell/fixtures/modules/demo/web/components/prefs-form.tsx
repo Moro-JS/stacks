@@ -4,7 +4,13 @@ import { Button } from '@stack/ui/components/button';
 import { Checkbox } from '@stack/ui/components/checkbox';
 import { FormField } from '@stack/ui/components/form-field';
 import { Label } from '@stack/ui/components/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@stack/ui/components/select';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@stack/ui/components/select';
 import { toast } from '@stack/ui/lib/toast';
 import { useState } from 'react';
 

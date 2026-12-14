@@ -2,7 +2,15 @@
 import { useT } from '@morojs/stacks/web/react';
 import { StatusBadge } from '@stack/ui/components/status-badge';
 import { Button } from '@stack/ui/components/button';
-import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from '@stack/ui/components/table';
+import {
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@stack/ui/components/table';
 import { useState } from 'react';
 import { queueApi, type Job } from './client';
 import { JobActions } from './job-actions';
@@ -27,7 +35,9 @@ function Row({ job, canManage }: { job: Job; canManage: boolean }) {
         ) : null}
       </TableCell>
       <TableCell>
-        <StatusBadge tone={statusTone(job.status)}>{t(`queue-db.status.${job.status}`)}</StatusBadge>
+        <StatusBadge tone={statusTone(job.status)}>
+          {t(`queue-db.status.${job.status}`)}
+        </StatusBadge>
       </TableCell>
       <TableCell className="whitespace-nowrap">
         {job.attempts} / {job.maxAttempts}

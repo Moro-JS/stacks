@@ -1,5 +1,11 @@
 import { getT } from '@morojs/stacks/web/react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@stack/ui/components/card';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@stack/ui/components/card';
 
 // A server component: it reads text with getT(), no provider needed.
 export default async function SummaryCard() {

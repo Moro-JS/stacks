@@ -1,6 +1,14 @@
 import { Slot, getSession, getShell, getT } from '@morojs/stacks/web/react';
 import { buttonVariants } from '@stack/ui/components/button';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@stack/ui/components/dropdown-menu';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@stack/ui/components/dropdown-menu';
 import { Icon } from '@stack/ui/components/icon';
 import { UserAvatar } from '@stack/ui/components/user-avatar';
 import Link from 'next/link';

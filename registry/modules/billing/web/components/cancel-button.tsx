@@ -2,7 +2,16 @@
 import { useT } from '@morojs/stacks/web/react';
 import { Button } from '@stack/ui/components/button';
 import { DialogCloseButton } from '@stack/ui/components/dialog-close-button';
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@stack/ui/components/dialog';
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@stack/ui/components/dialog';
 import { Notice } from '@stack/ui/components/notice';
 import { useState } from 'react';
 import { billingApi, useBillingAction } from '../lib/use-billing-action';
@@ -22,7 +31,9 @@ export function CancelButton({ planName, endsOn }: { planName: string; endsOn: s
         setOpen(next);
       }}
     >
-      <DialogTrigger render={<Button variant="outline" />}>{t('billing.action.cancel')}</DialogTrigger>
+      <DialogTrigger render={<Button variant="outline" />}>
+        {t('billing.action.cancel')}
+      </DialogTrigger>
       <DialogContent showCloseButton={false}>
         <DialogCloseButton label={t('billing.cancel.close')} />
         <DialogHeader>

@@ -3,7 +3,13 @@ import { hasPermission } from '@morojs/stacks/web';
 import { getSession, getT, serverClientOptions } from '@morojs/stacks/web/react';
 import { Badge } from '@stack/ui/components/badge';
 import { buttonVariants } from '@stack/ui/components/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@stack/ui/components/card';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@stack/ui/components/card';
 import { EmptyState } from '@stack/ui/components/empty-state';
 import { Notice } from '@stack/ui/components/notice';
 import { PageHeader } from '@stack/ui/components/page-header';

@@ -2,7 +2,14 @@
 import { useT } from '@morojs/stacks/web/react';
 import { Button } from '@stack/ui/components/button';
 import { DialogCloseButton } from '@stack/ui/components/dialog-close-button';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@stack/ui/components/dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@stack/ui/components/dialog';
 import { toast } from '@stack/ui/lib/toast';
 import { ApiError } from '@morojs/client/http';
 import { useRouter } from 'next/navigation';

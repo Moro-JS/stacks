@@ -2,10 +2,23 @@ import { createServerClient } from '@morojs/client/http';
 import { getSession, getT, serverClientOptions } from '@morojs/stacks/web/react';
 import { Badge } from '@stack/ui/components/badge';
 import { StatusBadge } from '@stack/ui/components/status-badge';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@stack/ui/components/card';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@stack/ui/components/card';
 import { EmptyState } from '@stack/ui/components/empty-state';
 import { PageHeader } from '@stack/ui/components/page-header';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@stack/ui/components/table';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@stack/ui/components/table';
 import { contract } from '@modules/tenancy-contract';
 import { CreateOrgForm } from '../components/create-org-form';
 import { SwitchOrgButton } from '../components/switch-org-button';

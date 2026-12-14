@@ -517,6 +517,7 @@ async function runCombination(dialect: Dialect, pm: Pm, slot: number, registry: 
     );
   const pickOrg = async (u: User, name: string): Promise<void> => {
     await switcher(u.page).click();
+    await u.page.getByRole('menu').waitFor({ state: 'visible' });
     await u.page
       .getByRole('menuitem')
       .filter({ hasText: new RegExp(`^${escapeRe(name)}`) })
@@ -526,8 +527,10 @@ async function runCombination(dialect: Dialect, pm: Pm, slot: number, registry: 
   };
   const menuOrgs = async (u: User): Promise<string[]> => {
     await switcher(u.page).click();
+    await u.page.getByRole('menu').waitFor({ state: 'visible' });
     const items = await u.page.getByRole('menuitem').allInnerTexts();
     await u.page.keyboard.press('Escape');
+    await u.page.getByRole('menu').waitFor({ state: 'hidden' });
     return items.map(i => i.trim());
   };
   const seen = (p: Page, value: string | RegExp) =>
@@ -1135,8 +1138,10 @@ async function runCombination(dialect: Dialect, pm: Pm, slot: number, registry: 
           );
           const own = bob.page.getByRole('combobox', { name: 'Role of Bob' });
           await own.click();
+          await bob.page.getByRole('listbox').waitFor({ state: 'visible' });
           const options = await bob.page.getByRole('option').allInnerTexts();
           await bob.page.keyboard.press('Escape');
+          await bob.page.getByRole('listbox').waitFor({ state: 'hidden' });
           p.soft('admin is not offered owner', () =>
             check(!options.some(o => /Owner/.test(o)), `Bob is offered ${JSON.stringify(options)}`)
           );

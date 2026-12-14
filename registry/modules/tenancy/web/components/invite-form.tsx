@@ -4,7 +4,13 @@ import { Button } from '@stack/ui/components/button';
 import { FormField } from '@stack/ui/components/form-field';
 import { Input } from '@stack/ui/components/input';
 import { Notice } from '@stack/ui/components/notice';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@stack/ui/components/select';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@stack/ui/components/select';
 import { toast } from '@stack/ui/lib/toast';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition, type FormEvent } from 'react';
