@@ -184,16 +184,26 @@ const READINESS_PATHS = /^[A-Z]+ \/health\/ready /;
 
 /**
  * True for the framework's start-up chatter: INFO and DEBUG lines from the `Moro` logger and its
- * `Moro:*` children. Request lines (logged by `Moro` at INFO) stay, except for the readiness
+ * own `Moro:*` children. Request lines (logged by `Moro` at INFO) stay, except for the readiness
  * probe that `dev` itself sends.
+ *
+ * A module's logger and the kit's print through the same framework logger, as `Moro:<module>`
+ * and `Moro:Stack`. Those are the project's own output (the console mailer prints each message
+ * there, sign-in links included), so every name in `keep` is shown.
  */
-export function shouldHideLine(line: string): boolean {
+export function shouldHideLine(line: string, keep: ReadonlySet<string> = new Set()): boolean {
   const m = FRAMEWORK_LOG.exec(line.replace(ANSI, '').trim());
   if (!m) return false;
   const [, , context, message] = m;
   if (context !== 'Moro' && !context?.startsWith('Moro:')) return false;
+  if (context.startsWith('Moro:') && keep.has(context.slice('Moro:'.length))) return false;
   if (message !== undefined && REQUEST_LOG.test(message)) return READINESS_PATHS.test(message);
   return true;
+}
+
+/** The logger names that belong to the project: every installed module, and the kit. */
+export function projectLogNames(modules: readonly string[]): Set<string> {
+  return new Set([...modules, 'Stack']);
 }
 
 const WEB_PROBE_LOG = /^\s*GET \/health \d{3} in /;
@@ -275,7 +285,9 @@ export async function dev(options: DevOptions = {}): Promise<DevResult> {
   }
 
   say('Generating derived files');
-  await gen(await loadProject(root));
+  const project = await loadProject(root);
+  await gen(project);
+  const ownLogs = projectLogNames(project.modules.map(module => module.name));
 
   if (options.noServices) {
     say('Skipping backing services (--no-services).');
@@ -324,7 +336,7 @@ export async function dev(options: DevOptions = {}): Promise<DevResult> {
     ...plan.env,
   };
   const shared: NodeJS.ProcessEnv = plan.env;
-  const hide = options.verbose ? undefined : shouldHideLine;
+  const hide = options.verbose ? undefined : (line: string) => shouldHideLine(line, ownLogs);
   const specs: {
     unit: DevUnit;
     cmd: string;
