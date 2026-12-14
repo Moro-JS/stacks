@@ -96,7 +96,7 @@ describe('definitions', () => {
   });
 });
 
-describe('authorisation', () => {
+describe('authorization', () => {
   test('the rule gets the user and the room, and decides', async () => {
     const hub = createHub();
     const calls: [string, string][] = [];

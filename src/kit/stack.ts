@@ -17,6 +17,7 @@ import {
   loadModules,
   orderModules,
   resolveEnv,
+  resolveOptions,
   runningIn,
   StackBootError,
   type Env,
@@ -43,6 +44,11 @@ export interface CreateStackOptions {
   db: DbNamespace;
   /** Role name to permission list; `'*'` grants everything. */
   roles?: Roles;
+  /**
+   * The app's configuration of installed modules (`apps/api/src/stack.config.ts`): each
+   * module's options by module name. Optional; every module then runs on its defaults.
+   */
+  config?: { modules?: Record<string, unknown> };
   /** Defaults to `process.env`. */
   env?: Env;
   /** Options passed to MoroJS `createApp`. */
@@ -127,6 +133,9 @@ export async function createStack(options: CreateStackOptions): Promise<Stack> {
   const providers = checkCapabilities(all, running, processName);
   const order = orderModules(running, providers);
   const moduleEnv = resolveEnv(order, env);
+  // Parsed for every installed module, not only those this process runs, so a bad option stops
+  // all processes the same way.
+  const moduleOptions = resolveOptions(all, options.config);
   const platformPermissions = new Set(all.flatMap(m => m.manifest.platformPermissions));
   const knownPermissions = new Set([
     ...all.flatMap(m => m.manifest.permissions),
@@ -248,6 +257,14 @@ export async function createStack(options: CreateStackOptions): Promise<Stack> {
     knownPermissions,
     upgradeHooks,
     shutdownHooks,
+    routes: [],
+    middleware: [],
+    providers: new Map(
+      all.flatMap(m => m.manifest.provides.map(cap => [cap, m.manifest.name] as const)).reverse()
+    ),
+    production: env.NODE_ENV === 'production',
+    jobObservers: [],
+    now: time.now,
     queueProvidedBy: null,
     background,
     logFor,
@@ -301,7 +318,7 @@ export async function createStack(options: CreateStackOptions): Promise<Stack> {
   try {
     for (const planned of order) {
       const name = planned.manifest.name;
-      const ctx = buildContext(kernel, planned, moduleEnv.get(name)!);
+      const ctx = buildContext(kernel, planned, moduleEnv.get(name)!, moduleOptions.get(name));
       try {
         await planned.definition.setup(ctx);
       } catch (err) {
@@ -317,6 +334,18 @@ export async function createStack(options: CreateStackOptions): Promise<Stack> {
             `Module "${name}" lists "${cap}" in provides but never called ctx.provide('${cap}', ...)`
           );
         }
+      }
+    }
+    // Middleware goes to the app now, every module being set up: the ones that asked to run
+    // first, then the others, each group in registration order.
+    for (const { fn } of [
+      ...kernel.middleware.filter(m => m.first),
+      ...kernel.middleware.filter(m => !m.first),
+    ]) {
+      try {
+        await app.use(fn);
+      } catch (err) {
+        log.error(`Could not register middleware: ${describeError(err)}`);
       }
     }
     if (background) events.registerProcessors();

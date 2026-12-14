@@ -75,7 +75,7 @@ jobs:
           REGISTRY_OUT="$(mktemp -d)"
           node bin/stacks.js registry build --from registry --out "${REGISTRY_OUT}" | tee "${RUNNER_TEMP}/registry-build.txt"
           rm -rf "${REGISTRY_OUT}"
-          grep -q '16 modules and 2 stacks' "${RUNNER_TEMP}/registry-build.txt"
+          grep -q '22 modules and 2 stacks' "${RUNNER_TEMP}/registry-build.txt"
 
       # Pack once. The file made here is the file that is uploaded and
       # published; its SHA-256 travels to the publish job as a job output,

@@ -1,4 +1,4 @@
-import type { RedisClient } from '../redis-cache.js';
+import { INCREMENT_SCRIPT, type RedisClient } from '../redis-cache.js';
 
 /** A Redis stand-in: a shared store with real-time expiry, a command log and failure hooks. */
 export function createFakeStore() {
@@ -38,6 +38,30 @@ export function createFakeClient(store: FakeStore = createFakeStore()) {
     async del(key) {
       store.commands.push({ name: 'del', args: [key] });
       store.data.delete(key);
+    },
+    // Understands only the cache's own script, whose semantics it repeats in plain code.
+    async eval(script, options) {
+      if (script !== INCREMENT_SCRIPT) throw new Error('fake redis: unknown script');
+      const [key] = options.keys;
+      const [by, seconds] = options.arguments;
+      store.commands.push({ name: 'eval', args: [key, by, seconds] });
+      const entry = store.data.get(key);
+      const live =
+        entry && (entry.expiresAt === null || entry.expiresAt > Date.now()) ? entry : undefined;
+      if (!live) store.data.delete(key);
+      if (live && !/^-?\d+$/.test(live.value)) {
+        throw new Error('ERR value is not an integer or out of range');
+      }
+      const next = (live ? Number(live.value) : 0) + Number(by);
+      store.data.set(key, {
+        value: String(next),
+        expiresAt: live
+          ? live.expiresAt
+          : seconds === ''
+            ? null
+            : Date.now() + Number(seconds) * 1000,
+      });
+      return next;
     },
     async quit() {
       state.quit++;

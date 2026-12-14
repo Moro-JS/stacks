@@ -7,7 +7,7 @@ export const Org = z.object({
   id: z.string(),
   name: z.string(),
   slug: z.string(),
-  /** True for the organisation every user gets on first use. */
+  /** True for the organization every user gets on first use. */
   personal: z.boolean(),
   createdAt: z.string(),
 });
@@ -33,7 +33,7 @@ export const Invite = z.object({
 
 export const CurrentOrg = z.object({ org: Org, role: OrgRole }).nullable();
 
-/** What a link's holder may learn about an invite: its state, the organisation's name and the role. */
+/** What a link's holder may learn about an invite: its state, the organization's name and the role. */
 export const InviteInfo = z
   .object({
     state: z.enum(['pending', 'expired', 'revoked', 'accepted']),

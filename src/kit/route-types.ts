@@ -55,3 +55,23 @@ export interface RouteDefinition {
   permission?: string;
   handler: (req: StackRequest) => unknown;
 }
+
+/** One route in the table `ctx.describeRoutes()` returns. */
+export interface RouteDescription {
+  /** The module that registered it. */
+  module: string;
+  /** The owning module's manifest `title`, when it has one. */
+  moduleTitle?: string;
+  method: HttpMethod;
+  /** The full path as served, `/api/<module>/…`. */
+  path: string;
+  auth: AuthMode;
+  permission?: string;
+  /** The route's name in its contract; absent for a plain `ctx.route`. */
+  name?: string;
+  /** Present only for routes that came from a contract. */
+  params?: z.ZodType;
+  query?: z.ZodType;
+  body?: z.ZodType;
+  response?: z.ZodType;
+}

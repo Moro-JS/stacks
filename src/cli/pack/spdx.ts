@@ -1,5 +1,5 @@
 // SPDX license identifiers a module may declare. The common ones, not the whole list: a module
-// with a rarer licence can use a `LicenseRef-` identifier, which is valid SPDX.
+// with a rarer license can use a `LicenseRef-` identifier, which is valid SPDX.
 const IDS = `0BSD AGPL-3.0-only AGPL-3.0-or-later Apache-1.1 Apache-2.0 Artistic-2.0 BlueOak-1.0.0
 BSD-1-Clause BSD-2-Clause BSD-2-Clause-Patent BSD-3-Clause BSD-3-Clause-Clear BSD-4-Clause BSL-1.0
 CC-BY-3.0 CC-BY-4.0 CC-BY-SA-4.0 CC0-1.0 CDDL-1.0 CDDL-1.1 ECL-2.0 EPL-1.0 EPL-2.0 EUPL-1.1 EUPL-1.2
@@ -14,7 +14,7 @@ function validId(id: string): boolean {
   return known.has(id.replace(/\+$/, '').toLowerCase());
 }
 
-/** True for an SPDX licence expression such as `MIT`, `Apache-2.0 OR MIT` or `GPL-2.0-only WITH Classpath-exception-2.0`. */
+/** True for an SPDX license expression such as `MIT`, `Apache-2.0 OR MIT` or `GPL-2.0-only WITH Classpath-exception-2.0`. */
 export function isSpdxExpression(text: string): boolean {
   const tokens = text.replace(/\(/g, ' ( ').replace(/\)/g, ' ) ').split(/\s+/).filter(Boolean);
   if (tokens.length === 0) return false;

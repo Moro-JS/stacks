@@ -10,7 +10,7 @@ import {
 import type { Tx } from '@stack/db';
 import manifest from '../module.json' with { type: 'json' };
 import { contract } from '../contract/index.js';
-import { FREE_PLAN, getPlan, plans, planHasFeature, planLimit, type Plan } from './plans.js';
+import { FREE_PLAN, createCatalog, optionsSchema, type Plan } from './plans.js';
 import {
   createMockProvider,
   createStripeProvider,
@@ -108,7 +108,10 @@ const headerValue = (req: StackRequest, name: string): string | undefined => {
 export function createBillingModule(options: BillingModuleOptions = {}) {
   return defineModule({
     manifest,
+    options: optionsSchema,
     async setup(ctx) {
+      // The plans come from `modules.billing.plans` in stack.config.ts; the defaults are plans.ts.
+      const catalog = createCatalog(ctx.options.plans);
       const identity = ctx.use('identity');
       const events = ctx.use('events');
       const queue = ctx.use('queue');
@@ -133,13 +136,14 @@ export function createBillingModule(options: BillingModuleOptions = {}) {
           throw new Error('billing: BILLING_PROVIDER=stripe needs STRIPE_WEBHOOK_SECRET to be set');
         }
         const prices: Record<string, string> = {};
-        for (const plan of plans) {
+        for (const plan of catalog.plans) {
           if (plan.priceCents === 0) continue;
-          const price = ctx.env[`BILLING_STRIPE_PRICE_${plan.id.toUpperCase()}`];
+          const price =
+            plan.stripePriceId ?? ctx.env[`BILLING_STRIPE_PRICE_${plan.id.toUpperCase()}`];
           if (price) prices[plan.id] = price;
           else
             ctx.log.warn(
-              `No Stripe price for plan "${plan.id}"; it cannot be sold until one is set`
+              `No Stripe price for plan "${plan.id}"; it cannot be sold until one is set (stripePriceId in stack.config.ts${['pro', 'team'].includes(plan.id) ? ` or BILLING_STRIPE_PRICE_${plan.id.toUpperCase()}` : ''})`
             );
         }
         const client = await (options.stripeClient ?? loadStripeClient)(secretKey);
@@ -147,7 +151,7 @@ export function createBillingModule(options: BillingModuleOptions = {}) {
       }
 
       // ---- who is billed -------------------------------------------------------------------
-      // The organisation the request is for when tenancy is installed, otherwise the signed-in
+      // The organization the request is for when tenancy is installed, otherwise the signed-in
       // user. It is never read from the body or query: the permission was granted in this one.
 
       const subjectOf = (req: StackRequest): Subject =>
@@ -171,22 +175,22 @@ export function createBillingModule(options: BillingModuleOptions = {}) {
         const subject = subjectOrNull(req);
         if (!subject) return FREE_PLAN;
         const id = await svc.effectivePlan(db, subject);
-        // A plan removed from the catalogue grants nothing rather than everything.
-        return getPlan(id) ? id : FREE_PLAN;
+        // A plan removed from the catalog grants nothing rather than everything.
+        return catalog.getPlan(id) ? id : FREE_PLAN;
       };
 
       const entitlements: EntitlementsCapability = {
         plan: planOf,
         async has(req, feature) {
-          return planHasFeature(await planOf(req), feature);
+          return catalog.hasFeature(await planOf(req), feature);
         },
         async require(req, feature) {
-          if (!planHasFeature(await planOf(req), feature)) {
+          if (!catalog.hasFeature(await planOf(req), feature)) {
             throw forbidden(`Your plan does not include "${feature}"`, { code: 'plan_required' });
           }
         },
         async limit(req, name) {
-          return planLimit(await planOf(req), name);
+          return catalog.limit(await planOf(req), name);
         },
       };
       ctx.provide('entitlements', entitlements);
@@ -202,7 +206,7 @@ export function createBillingModule(options: BillingModuleOptions = {}) {
         });
 
       const sellablePlan = (id: string): Plan => {
-        const plan = getPlan(id);
+        const plan = catalog.getPlan(id);
         if (!plan) throw badRequest(`Unknown plan "${id}"`, { code: 'unknown_plan' });
         if (plan.priceCents === 0) {
           throw badRequest('The free plan needs no subscription; cancel to return to it', {
@@ -228,7 +232,7 @@ export function createBillingModule(options: BillingModuleOptions = {}) {
 
       const handlers: Handlers = {
         async listPlans() {
-          return plans.map(toPlan);
+          return catalog.plans.map(toPlan);
         },
 
         async getConfig() {
@@ -256,7 +260,7 @@ export function createBillingModule(options: BillingModuleOptions = {}) {
             email: identity.get(req).user?.email ?? null,
             providerCustomerId: existing?.providerCustomerId ?? null,
             successUrl: `${appUrl}/settings/billing?checkout=success`,
-            cancelUrl: `${appUrl}/settings/billing?checkout=cancelled`,
+            cancelUrl: `${appUrl}/settings/billing?checkout=canceled`,
           });
           // Stripe activates the plan later, from its webhook; nothing changes yet.
           if (outcome.type === 'redirect') return { checkoutUrl: outcome.url };
@@ -340,7 +344,7 @@ export function createBillingModule(options: BillingModuleOptions = {}) {
         },
 
         async webhook({ req }) {
-          // The signature covers the exact bytes the provider sent; a re-serialised parsed body
+          // The signature covers the exact bytes the provider sent; a re-serialized parsed body
           // would not verify. The framework keeps those bytes on every transport.
           const raw: unknown = req.rawBody;
           if (!Buffer.isBuffer(raw) || raw.length === 0) {

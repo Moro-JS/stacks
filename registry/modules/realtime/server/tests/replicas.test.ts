@@ -173,7 +173,7 @@ describe.each(backends)('replicas sharing pubsub (%s)', (_name, makeBackend, ena
     const a = await stackOf(backend, 'api', portA);
     await stackOf(backend, 'api', portB);
     await a.close();
-    // The remaining pod still works after its neighbour went away.
+    // The remaining pod still works after its neighbor went away.
     const onB = await connect(portB, alice);
     onB.send('join', { room: 'user:alice' });
     await onB.waitFor(f => f.event === 'joined');

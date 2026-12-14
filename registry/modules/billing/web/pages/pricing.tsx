@@ -8,7 +8,7 @@ import { PlanCard } from '../components/plan-card';
 
 const BILLING = '/settings/billing';
 
-// Public: the catalogue needs no sign-in, only the call to action depends on who is looking.
+// Public: the catalog needs no sign-in, only the call to action depends on who is looking.
 export default async function PricingPage() {
   const [t, session] = [await getT(), await getSession()];
   const api = createServerClient({ billing: contract }, await serverClientOptions());

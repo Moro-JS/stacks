@@ -42,7 +42,7 @@ export function implicitPackageNames(
   const own = hasContract ? [packageName(moduleName, 'contract')] : [];
   const names: Record<ModulePart, string[]> = {
     contract: ['zod', '@morojs/client'],
-    server: ['@stack/db', '@morojs/stacks', '@morojs/moro', ...own, '@types/node', 'vitest'], // vitest is resolved by apps/api, which runs the tests
+    server: ['@stack/db', '@morojs/stacks', '@morojs/moro', 'zod', ...own, '@types/node', 'vitest'], // zod: a module's options schema; vitest is resolved by apps/api, which runs the tests
     web: [
       ...own,
       '@stack/ui',
@@ -121,7 +121,7 @@ function packageJson(
   const own = hasContract ? [packageName(mod.name, 'contract')] : [];
   const base: Record<ModulePart, string[]> = {
     contract: ['zod', '@morojs/client'],
-    server: ['@stack/db', '@morojs/stacks', '@morojs/moro', ...own],
+    server: ['@stack/db', '@morojs/stacks', '@morojs/moro', 'zod', ...own],
     web: [...own, '@stack/ui', '@morojs/stacks', '@morojs/client', 'lucide-react'],
   };
   // The manifest is more specific than the defaults, so it wins on a clash.

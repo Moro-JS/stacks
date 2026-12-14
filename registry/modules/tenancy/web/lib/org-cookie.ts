@@ -1,4 +1,4 @@
-// The browser tells the api which organisation it is working in through this cookie, because a
+// The browser tells the api which organization it is working in through this cookie, because a
 // page navigation cannot carry a header. The api checks membership on every request, so a stale
 // or forged value is ignored there.
 export const ORG_COOKIE = 'stack_org';

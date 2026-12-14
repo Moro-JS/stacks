@@ -1,6 +1,6 @@
 import type { Subscription as Sub } from '@modules/billing-contract';
 
-/** The plan every subject has when it has no live subscription. Matches the server's catalogue. */
+/** The plan every subject has when it has no live subscription. Matches the server's catalog. */
 export const FREE_PLAN = 'free';
 
 /** Mirrors the server: live while active, trialing or past due, until a scheduled end passes. */

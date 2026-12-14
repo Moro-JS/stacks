@@ -1,8 +1,9 @@
 {
   "name": "mail-resend",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "kind": "provider",
   "slot": "mailer",
+  "title": "Email: Resend",
   "description": "Sends mail through the Resend HTTP API.",
   "stacks": "^1.0.0",
   "provides": ["mailer"],

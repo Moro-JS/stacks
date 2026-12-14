@@ -48,6 +48,8 @@ interface Model {
   secrets: EnvKey[];
   services: ServiceDef[];
   realtime: boolean;
+  /** The metrics module is installed: the chart can describe its scraping. */
+  metrics: boolean;
   /** Secret keys a backing service publishes, key -> service. */
   published: Map<string, ServiceDef>;
 }
@@ -91,6 +93,7 @@ function model(project: Project): Model {
     secrets,
     services,
     realtime: project.modules.some(m => m.manifest.provides.includes('realtime')),
+    metrics: project.modules.some(m => m.name === 'metrics'),
     published,
   };
 }
@@ -157,6 +160,8 @@ function valuesYaml(m: Model): string {
     'api:',
     '  replicas: 2',
     '  port: 3000',
+    '  # Annotations for the pods of this unit (for example prometheus.io/scrape).',
+    '  podAnnotations: {}',
     '  resources:',
     '    requests: { cpu: 50m, memory: 128Mi }',
     '    limits: { memory: 512Mi }',
@@ -169,6 +174,8 @@ function valuesYaml(m: Model): string {
     'web:',
     '  replicas: 2',
     '  port: 3100',
+    '  # Annotations for the pods of this unit (for example prometheus.io/scrape).',
+    '  podAnnotations: {}',
     '  # Liveness of the web unit; the template serves it at /health without calling the api.',
     '  healthPath: /health',
     '  resources:',
@@ -182,6 +189,8 @@ function valuesYaml(m: Model): string {
     'worker:',
     '  replicas: 1',
     '  healthPort: 3001',
+    '  # Annotations for the pods of this unit (for example prometheus.io/scrape).',
+    '  podAnnotations: {}',
     '  resources:',
     '    requests: { cpu: 50m, memory: 128Mi }',
     '    limits: { memory: 512Mi }',
@@ -195,6 +204,7 @@ function valuesYaml(m: Model): string {
       '  separate: false',
       '  replicas: 2',
       '  port: 3000',
+      '  podAnnotations: {}',
       '  resources:',
       '    requests: { cpu: 50m, memory: 128Mi }',
       '    limits: { memory: 512Mi }',
@@ -233,6 +243,23 @@ function valuesYaml(m: Model): string {
   }
   lines.push('existingSecret: ""', '');
 
+  if (m.metrics) {
+    lines.push(
+      '# Scraping by the Prometheus Operator (the metrics module). Each object authorizes with the',
+      "# METRICS_TOKEN key of this chart's Secret (or of existingSecret), so the Secret must hold it",
+      "# unless the module's access is 'open'. Needs the monitoring.coreos.com CRDs in the cluster.",
+      'metrics:',
+      '  # A ServiceMonitor for the api Service (the api pods).',
+      '  serviceMonitor:',
+      '    enabled: false',
+      '    interval: 30s',
+      '  # A PodMonitor for the worker pods, which have no Service.',
+      '  podMonitor:',
+      '    enabled: false',
+      '    interval: 30s',
+      ''
+    );
+  }
   lines.push(
     "# For trying a project out: runs the providers' backing services (database, cache) inside the",
     '# cluster, with a volume each, and points the units at them. Production uses managed services.',
@@ -628,6 +655,9 @@ function podHead(component: string): string {
       annotations:
         checksum/config: {{ include "stack.configChecksum" . }}
         checksum/secret: {{ include "stack.secretChecksum" . }}
+        {{- with .Values.${component}.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
     spec:
       terminationGracePeriodSeconds: {{ include "stack.grace" . }}
       {{- with .Values.imagePullSecrets }}
@@ -714,6 +744,45 @@ ${service('realtime', '{{ .Values.realtime.port }}')}{{- end }}
 `;
 }
 
+/**
+ * ServiceMonitor (api Service) and PodMonitor (worker pods) for the Prometheus Operator, each off
+ * by default, authorizing with the METRICS_TOKEN key of the chart's Secret.
+ */
+function metricsYaml(): string {
+  const credentials = `credentials: { name: {{ include "stack.secretName" (dict "root" . "hook" false) }}, key: METRICS_TOKEN }`;
+  const head = (kind: string, component: string) => `apiVersion: monitoring.coreos.com/v1
+kind: ${kind}
+metadata:
+  name: {{ include "stack.fullname" . }}-${component}
+  labels:
+    {{- include "stack.labels" (dict "root" . "component" "${component}") | nindent 4 }}
+spec:
+  selector:
+    matchLabels:
+      {{- include "stack.selectorLabels" (dict "root" . "component" "${component}") | nindent 6 }}`;
+  return `${HEADER.replace('#', '{{/*')} */}}
+{{- if .Values.metrics.serviceMonitor.enabled }}
+${head('ServiceMonitor', 'api')}
+  endpoints:
+    - port: http
+      path: /api/metrics/prometheus
+      interval: {{ .Values.metrics.serviceMonitor.interval | quote }}
+      authorization:
+        ${credentials}
+{{- end }}
+{{- if .Values.metrics.podMonitor.enabled }}
+---
+${head('PodMonitor', 'worker')}
+  podMetricsEndpoints:
+    - port: http
+      path: /api/metrics/prometheus
+      interval: {{ .Values.metrics.podMonitor.interval | quote }}
+      authorization:
+        ${credentials}
+{{- end }}
+`;
+}
+
 function webYaml(): string {
   return `${HEADER.replace('#', '{{/*')} */}}
 apiVersion: apps/v1
@@ -731,6 +800,10 @@ ${POD_COMMON('web')}
     metadata:
       labels:
         {{- include "stack.labels" (dict "root" . "component" "web") | nindent 8 }}
+      {{- with .Values.web.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
     spec:
       terminationGracePeriodSeconds: {{ include "stack.grace" . }}
       {{- with .Values.imagePullSecrets }}
@@ -954,7 +1027,7 @@ ${env ? `          env:\n${env}\n` : ''}${probe}
   Backing services are for trying a project out. They are pre-install hooks, not release
   resources, because the migrate hook needs the database before the release's own resources are
   created. They are therefore created once, kept across upgrades with their data, and not removed
-  by "helm uninstall"; delete the namespace or the labelled resources to remove them.
+  by "helm uninstall"; delete the namespace or the labeled resources to remove them.
 */}}
 {{- if .Values.backingServices.enabled }}
 ${docs.join('\n')}
@@ -978,6 +1051,7 @@ export function genHelm(project: Project): Record<string, string> {
     [`${CHART}/templates/ingress.yaml`]: ingressYaml(m),
   };
   if (m.realtime) files[`${CHART}/templates/realtime.yaml`] = realtimeYaml();
+  if (m.metrics) files[`${CHART}/templates/metrics.yaml`] = metricsYaml();
   if (m.services.length > 0) files[`${CHART}/templates/backing-services.yaml`] = backingYaml(m);
   return files;
 }

@@ -1,4 +1,4 @@
-// `dev`: services, migrate, then api, worker and web as labelled local processes.
+// `dev`: services, migrate, then api, worker and web as labeled local processes.
 import { spawn, type ChildProcess } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:net';

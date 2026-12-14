@@ -1,4 +1,4 @@
-// The behaviour every mail provider shares. The same file sits in each mail provider's tests
+// The behavior every mail provider shares. The same file sits in each mail provider's tests
 // folder (providers are installed separately, so a shared import is not possible).
 import { describe, expect, test } from 'vitest';
 import type { MailerCapability } from '@morojs/stacks/kit';

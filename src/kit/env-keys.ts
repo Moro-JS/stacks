@@ -78,7 +78,7 @@ export function parseTrustProxy(raw: string | undefined): false | number | strin
   return entries;
 }
 
-/** Validates and normalises a kit-level value; returns an error message or the clean value. */
+/** Validates and normalizes a kit-level value; returns an error message or the clean value. */
 export function normaliseKitEnv(key: string, value: string): { value: string } | { error: string } {
   if (key === 'APP_URL') {
     let url: URL;

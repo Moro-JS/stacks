@@ -21,7 +21,7 @@ export interface Result<K extends string> {
 }
 
 /**
- * State and behaviour every form here shares: validate with the contract's rules, disable while
+ * State and behavior every form here shares: validate with the contract's rules, disable while
  * the request runs, show errors beside their fields, and move focus to the first problem.
  * A handler that returns nothing has started a navigation, so the form stays disabled.
  */

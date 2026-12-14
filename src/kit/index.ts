@@ -9,9 +9,17 @@ export type {
   ModuleContext,
   ModuleDefinition,
   ModuleInput,
+  ModuleInputWithOptions,
+  JobObserver,
   Middleware,
+  MiddlewareOptions,
+  NoOptions,
+  OptionsOf,
   Schedule,
 } from './module.js';
+export { contentDisposition, sanitizeDownloadName } from './content-disposition.js';
+export { defineStackConfig } from './config.js';
+export type { ModuleConfig, StackConfig } from './config.js';
 export { manifestSchema, normalizeWebRoutes, parseManifest, STACK_PROCESSES } from './manifest.js';
 export type { Manifest, StackProcess } from './manifest.js';
 export { StackBootError } from './resolve.js';
@@ -34,6 +42,7 @@ export type {
   ContractRoute,
   HttpMethod,
   RouteDefinition,
+  RouteDescription,
   RouteHandlers,
   RouteInput,
   RouteOutput,

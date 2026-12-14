@@ -126,7 +126,13 @@ export function createMemoryQueue(options: MemoryQueueOptions = {}): MemoryQueue
     r.status = 'active';
     r.attempts += 1;
     p.running += 1;
-    const job: Job = { id: r.id, name: r.name, payload: toJson(r.payload), attempt: r.attempts };
+    const job: Job = {
+      id: r.id,
+      name: r.name,
+      payload: toJson(r.payload),
+      attempt: r.attempts,
+      maxAttempts: r.maxAttempts,
+    };
     const task = (async () => {
       try {
         await p.handler(job);

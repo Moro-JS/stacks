@@ -1,0 +1,36 @@
+{
+  "api-docs.nav.title": "API docs",
+  "api-docs.page.description": "Every route this project serves, generated from what is registered.",
+  "api-docs.page.json": "OpenAPI document (JSON)",
+  "api-docs.page.version": "Version {version}",
+  "api-docs.page.servers": "Servers",
+  "api-docs.page.routes": "{count} routes in {modules} modules",
+  "api-docs.page.modules": "Modules",
+  "api-docs.page.empty.title": "No routes to show",
+  "api-docs.page.empty.description": "No installed module registers a route that this page lists.",
+  "api-docs.denied.title": "You cannot view the API docs",
+  "api-docs.denied.description": "Ask an administrator for the api-docs:read permission.",
+
+  "api-docs.auth.public": "Open to anyone",
+  "api-docs.auth.optional": "Sign-in optional",
+  "api-docs.auth.required": "Needs sign-in",
+  "api-docs.permission": "Permission: {permission}",
+
+  "api-docs.section.parameters": "Parameters",
+  "api-docs.section.body": "Request body",
+  "api-docs.section.response": "Response data",
+  "api-docs.response.undescribed": "This route does not describe what it returns.",
+  "api-docs.response.envelope": "Wrapped in the response envelope: success, then data.",
+
+  "api-docs.column.name": "Name",
+  "api-docs.column.in": "In",
+  "api-docs.column.type": "Type",
+  "api-docs.column.required": "Required",
+  "api-docs.column.description": "Description",
+  "api-docs.required.yes": "Yes",
+  "api-docs.required.no": "No",
+  "api-docs.in.path": "Path",
+  "api-docs.in.query": "Query",
+  "api-docs.in.header": "Header",
+  "api-docs.in.cookie": "Cookie"
+}

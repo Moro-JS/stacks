@@ -46,7 +46,7 @@ morojs-stacks create my-app --database sqlite --stack api
 ```
 my-app/
 ├─ apps/
-│  ├─ api/            MoroJS: src/api.ts, src/worker.ts, src/migrate.ts, src/realtime.ts, src/roles.ts, drizzle/
+│  ├─ api/            MoroJS: src/api.ts, src/worker.ts, src/migrate.ts, src/realtime.ts, src/roles.ts, src/stack.config.ts, drizzle/
 │  └─ web/            Next.js app (app/, src/, messages/)
 ├─ modules/
 │  └─ <name>/
@@ -63,46 +63,52 @@ my-app/
 └─ .env  .env.example
 ```
 
-`apps/api` and `apps/web` are host apps and hold no feature code. Everything under `modules/` is plain source that you can edit; `status` and `diff` show how it differs from the installed version. Derived files (`packages/db`, `modules.gen.ts`, web route stubs, `deploy/compose.yaml`, `deploy/helm`, `.env.example`) come from `gen` and are not edited by hand. `deploy/values.yaml` is yours; `gen` never overwrites it.
+`apps/api` and `apps/web` are host apps and hold no feature code. Everything under `modules/` is plain source that you can edit; `status` and `diff` show how it differs from the installed version. Derived files (`packages/db`, `modules.gen.ts`, web route stubs, `deploy/compose.yaml`, `deploy/helm`, `.env.example`) come from `gen` and are not edited by hand. `deploy/values.yaml` is yours; `gen` never overwrites it. So are `apps/api/src/roles.ts` (who holds which permission) and `apps/api/src/stack.config.ts` (each module's options, such as billing's plans: see [docs/spec/kit.md](docs/spec/kit.md)).
 
 See [docs/spec/cli.md](docs/spec/cli.md) for what `gen` writes and [docs/spec/lockfile-and-registry.md](docs/spec/lockfile-and-registry.md) for the two project files.
 
 ## What ships
 
-Modules:
+Modules (the title is what `list` shows next to the name):
 
-| Module | Provides | Requires | Databases |
-|---|---|---|---|
-| `auth` | `identity`: email and password sign-in, social providers, sessions and bearer tokens through Better Auth | `db` | postgres, mysql, sqlite |
-| `tenancy` | `tenant`: organisations, memberships and invites | `db`, `identity` | postgres, mysql, sqlite |
-| `billing` | `entitlements`: plans, subscriptions and invoices, with a mock mode and Stripe | `db`, `identity` | postgres, mysql, sqlite |
-| `realtime` | `realtime`: pushes events to browsers over WebSockets, by room | `db`, `identity` | any (it has no tables) |
+| Module | Title | Provides | Requires | Databases |
+|---|---|---|---|---|
+| `auth` | Sign-in | `identity`: email and password sign-in, social providers, sessions and bearer tokens through Better Auth | `db` | postgres, mysql, sqlite |
+| `tenancy` | Organizations & teams | `tenant`: organizations, memberships and invites | `db`, `identity` | postgres, mysql, sqlite |
+| `billing` | Billing & plans | `entitlements`: plans, subscriptions and invoices, with a mock mode and Stripe; the plans are an option | `db`, `identity` | postgres, mysql, sqlite |
+| `realtime` | Realtime (WebSockets) | `realtime`: pushes events to browsers over WebSockets, by room | `db`, `identity` | any (it has no tables) |
+| `api-docs` | API docs | an OpenAPI 3.1 document and a reference page at `/api-docs`, generated from the registered routes | `identity` (optional) | any (it has no tables) |
+| `rate-limit` | Rate limiting | request limits for the whole API, counted in the shared cache | `cache` | any (it has no tables) |
+| `security` | Security headers & CORS | security headers on every API response, CORS and a body size limit | none | any (it has no tables) |
+| `metrics` | Metrics (Prometheus) | Prometheus metrics at `/api/metrics/prometheus` for the api, worker and realtime processes, including jobs | none | any (it has no tables) |
+| `tracing` | Tracing (OpenTelemetry) | OpenTelemetry server spans for every API request | none (needs `@opentelemetry/api`) | any (it has no tables) |
+| `uploads` | File uploads | signed-in people upload, list, download and delete files, with limits and a `/files` page | `db`, `identity`, `storage` | postgres, mysql, sqlite |
 
 Providers:
 
-| Provider | Slot | Notes |
-|---|---|---|
-| `db-postgres` | db | PostgreSQL through Drizzle |
-| `db-mysql` | db | MySQL 8 through Drizzle |
-| `db-sqlite` | db | SQLite through Drizzle and libSQL, in a local file; for local development and single-replica deployments |
-| `queue-db` | queue | background jobs in the project database, claimed with SKIP LOCKED |
-| `mail-console` | mailer | prints each message to the log; not for production |
-| `mail-smtp` | mailer | any SMTP server, through nodemailer |
-| `mail-resend` | mailer | the Resend HTTP API |
-| `cache-memory` | cache | in-process; correct for a single replica only |
-| `cache-redis` | cache | shared by every replica, on Redis |
-| `pubsub-redis` | pubsub | messages between replicas and processes on Redis publish/subscribe; delivery is at most once |
-| `storage-local` | storage | files on the local disk, with expiring signed download links; correct for a single replica only |
-| `storage-s3` | storage | files in any S3-compatible service (AWS S3, Cloudflare R2, MinIO), shared by every replica |
+| Provider | Title | Slot | Notes |
+|---|---|---|---|
+| `db-postgres` | PostgreSQL | db | PostgreSQL through Drizzle |
+| `db-mysql` | MySQL | db | MySQL 8 through Drizzle |
+| `db-sqlite` | SQLite | db | SQLite through Drizzle and libSQL, in a local file; for local development and single-replica deployments |
+| `queue-db` | Background jobs | queue | background jobs in the project database, claimed with SKIP LOCKED |
+| `mail-console` | Email: print to terminal | mailer | prints each message to the log; not for production |
+| `mail-smtp` | Email: SMTP | mailer | any SMTP server, through nodemailer |
+| `mail-resend` | Email: Resend | mailer | the Resend HTTP API |
+| `cache-memory` | Cache: in memory | cache | in-process, with an atomic `increment`; correct for a single replica only |
+| `cache-redis` | Cache: Redis | cache | shared by every replica, on Redis |
+| `pubsub-redis` | Realtime scaling: Redis | pubsub | messages between replicas and processes on Redis publish/subscribe; delivery is at most once |
+| `storage-local` | File storage: local disk | storage | files on the local disk, with expiring signed download links, `delete` and download names; correct for a single replica only |
+| `storage-s3` | File storage: S3 | storage | files in any S3-compatible service (AWS S3, Cloudflare R2, MinIO), with `delete` and download names, shared by every replica |
 
 Stacks:
 
-| Stack | Contents |
-|---|---|
-| `api` | a typed API with background jobs and a web shell; no sign-in (providers: `queue-db`) |
-| `saas` | `auth`, `tenancy`, `billing`; providers `queue-db`, `mail-console`, `cache-memory` |
+| Stack | Title | Contents |
+|---|---|---|
+| `api` | API starter | a typed API with background jobs, security headers and a web shell; no sign-in (`security`; providers: `queue-db`) |
+| `saas` | SaaS starter | `auth`, `tenancy`, `billing`, `security`, `rate-limit`; providers `queue-db`, `mail-console`, `cache-memory` |
 
-`create` always adds the database provider for the chosen dialect and `queue-db`. If a module requires a capability that nothing provides, `add` installs the single registry module that provides it, or fails when there are several candidates or none. The capabilities and how modules use them are in [docs/spec/capabilities.md](docs/spec/capabilities.md).
+`create` always adds the database provider for the chosen dialect and `queue-db`. If a module requires a capability that nothing provides, `add` installs the single registry module that provides it, or fails when there are several candidates or none. The capabilities and how modules use them are in [docs/spec/capabilities.md](docs/spec/capabilities.md), and every module with its title in [docs/spec/modules.md](docs/spec/modules.md).
 
 ## Registries
 
@@ -144,7 +150,7 @@ To publish your own, `morojs-stacks pack <module folder> --out <registry folder>
 | `pack <module folder>` | check a module and add it to a registry folder |
 | `update [module]` | move an installed module to a newer version, keeping your edits |
 | `doctor [--replicas]` | check the project; `--replicas` adds the scale checks |
-| `list` | modules and stacks in the configured registries |
+| `list` | modules and stacks in the configured registries: name, plain title, kind and the version this kit would install, with a note on a newer version that needs a newer kit |
 | `deploy images` | build the server and web images with Docker |
 | `registry build` | build a static registry from a folder of modules |
 
@@ -194,7 +200,7 @@ Create `modules/<name>/` with a `module.json` and the halves you need (`contract
 - [docs/spec/kit.md](docs/spec/kit.md): the runtime that loads modules into a MoroJS process
 - [docs/spec/tables.md](docs/spec/tables.md): dialect-neutral table definitions
 - [docs/spec/contract.md](docs/spec/contract.md): the API contract and typed client
-- [docs/spec/capabilities.md](docs/spec/capabilities.md): capabilities, identity and authorisation
+- [docs/spec/capabilities.md](docs/spec/capabilities.md): capabilities, identity and authorization
 - [docs/spec/events-and-jobs.md](docs/spec/events-and-jobs.md): jobs, queues, events and scheduled jobs
 - [docs/spec/web-shell.md](docs/spec/web-shell.md): navigation, settings, slots and pages
 - [docs/spec/realtime.md](docs/spec/realtime.md): publishing to browsers
@@ -211,7 +217,7 @@ Package exports: `@morojs/stacks/kit` (runtime), `@morojs/stacks/codegen` (Drizz
 - Without a queue provider the kit uses an in-memory queue, in development only: it loses jobs on exit, and the kit refuses to start with it when `NODE_ENV` is `production`. `create` always installs `queue-db`.
 - Removing a module takes two releases: the first stops loading it, the second applies the drop migration.
 - A failed migrate Job stops the rollout and is not retried automatically, because MySQL does not roll back schema changes.
-- Authorisation is enforced by the api on every request; hiding a nav item in the web app is presentation only.
+- Authorization is enforced by the api on every request; hiding a nav item in the web app is presentation only.
 
 ## License
 
@@ -235,6 +241,6 @@ One-time setup outside this repository:
 
 1. Create the GitHub repository `Moro-JS/stacks` (it must match `repository.url` in `package.json`), add it as `origin` and push `main`.
 2. In the repository settings, create an environment named `npm-publish` (add required reviewers or tag rules if you want a gate on each release).
-3. On npmjs.com, configure a trusted publisher for `@morojs/stacks`: GitHub Actions, organisation `Moro-JS`, repository `stacks`, workflow filename `publish.yml`, environment `npm-publish`, with `npm publish` allowed.
+3. On npmjs.com, configure a trusted publisher for `@morojs/stacks`: GitHub Actions, organization `Moro-JS`, repository `stacks`, workflow filename `publish.yml`, environment `npm-publish`, with `npm publish` allowed.
 
 npm's documentation describes the trusted publisher form as part of the package's settings page and does not say whether it can be filled in before the package's first version exists. This has not been confirmed. If the form is not available for an unpublished package, publish 1.0.0 once by hand from a machine logged in to npm (`npm run prepare-release`, then `npm publish --access public`; `publishConfig.access` is already `public`), then do step 3 and make every later release through the workflow. npm also expires a new trusted publisher configuration that has no successful publish within two days, so do step 3 shortly before the first release.

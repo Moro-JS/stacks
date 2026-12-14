@@ -48,6 +48,29 @@ describe('genModuleLists', () => {
     );
   });
 
+  test('exports ModuleOptions: one entry per installed server module, keyed by module name', async () => {
+    const empty = genModuleLists(await project())['apps/api/src/modules.gen.ts'];
+    expect(empty).toContain('export type ModuleOptions = {};');
+    expect(empty).not.toContain('OptionsOf');
+
+    const p = await project({
+      synthetic: [
+        shop,
+        feature(
+          'queue-x',
+          { server: { entry: './server/index.ts' } },
+          { 'server/index.ts': 'export default {};\n' }
+        ),
+      ],
+    });
+    const api = genModuleLists(p)['apps/api/src/modules.gen.ts'];
+    expect(api).toContain("import type { ModuleDefinition, OptionsOf } from '@morojs/stacks/kit';");
+    expect(api).toContain(
+      'export type ModuleOptions = {\n  "my-shop": OptionsOf<typeof modMyShop>;\n  "queue-x": OptionsOf<typeof modQueueX>;\n};'
+    );
+    expect(api).toContain('export const modules: ModuleDefinition[] = [');
+  });
+
   test('imports installed packages with safe identifiers', async () => {
     const p = await project({
       synthetic: [

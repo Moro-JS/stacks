@@ -51,7 +51,7 @@ const failure = (reply: { status: number; body: any }, status: number, code: str
   expect(typeof reply.body.error).toBe('string');
 };
 
-describe('the plan catalogue', () => {
+describe('the plan catalog', () => {
   test('is public', async () => {
     const reply = await userCall('GET', '/plans');
     expect(reply.status).toBe(200);
@@ -235,7 +235,7 @@ describe('without tenancy the person holds the role self', () => {
   });
 });
 
-describe('with tenancy the organisation is the subject', () => {
+describe('with tenancy the organization is the subject', () => {
   const asOwner = (org: string, extra: CallOptions = {}): CallOptions => ({
     user: alice,
     org,
@@ -243,11 +243,11 @@ describe('with tenancy the organisation is the subject', () => {
     ...extra,
   });
 
-  test('a subscription belongs to the organisation, not to the caller', async () => {
+  test('a subscription belongs to the organization, not to the caller', async () => {
     const reply = await orgCall('POST', '/subscribe', asOwner('org-1', { body: { plan: 'pro' } }));
     expect(reply.body.data).toMatchObject({ subjectKind: 'org', subjectId: 'org-1' });
 
-    // The same user in another organisation, and another user in the first, see what is theirs.
+    // The same user in another organization, and another user in the first, see what is theirs.
     expect((await orgCall('GET', '/subscription', asOwner('org-2'))).body.data).toBeNull();
     const teammate = await orgCall('GET', '/subscription', {
       user: bob,
@@ -299,12 +299,12 @@ describe('with tenancy the organisation is the subject', () => {
     });
   });
 
-  test('an admin manages the organisation billing; self grants nothing inside an organisation', async () => {
+  test('an admin manages the organization billing; self grants nothing inside an organization', async () => {
     const admin = { user: bob, org: 'org-1', role: 'admin' };
     const reply = await orgCall('POST', '/subscribe', { ...admin, body: { plan: 'pro' } });
     expect(reply.status).toBe(200);
     expect((await orgCall('POST', '/cancel', admin)).body.data.cancelAtPeriodEnd).toBe(true);
-    // Whoever holds `self` has no organisation to hold it in; if one did, it must not count.
+    // Whoever holds `self` has no organization to hold it in; if one did, it must not count.
     failure(
       await orgCall('GET', '/subscription', { user: bob, org: 'org-1', role: 'self' }),
       403,
@@ -312,7 +312,7 @@ describe('with tenancy the organisation is the subject', () => {
     );
   });
 
-  test('a request that is for no organisation cannot bill anyone', async () => {
+  test('a request that is for no organization cannot bill anyone', async () => {
     failure(
       await orgCall('POST', '/subscribe', { user: alice, body: { plan: 'pro' } }),
       403,

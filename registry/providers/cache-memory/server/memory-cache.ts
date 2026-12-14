@@ -91,6 +91,47 @@ export function createMemoryCache(options: MemoryCacheOptions = {}): MemoryCache
     async delete(key) {
       entries.delete(key);
     },
+
+    // Nothing awaits between reading and writing the entry, so the update is atomic.
+    async increment(key, options) {
+      const by = options?.by ?? 1;
+      if (!Number.isSafeInteger(by)) {
+        throw new RangeError('cache-memory: increment "by" must be a safe integer');
+      }
+      const seconds =
+        options?.ttlSeconds === undefined ? undefined : wholeSeconds(options.ttlSeconds);
+      const existing = entries.get(key);
+      const live = existing !== undefined && !expired(existing) ? existing : undefined;
+      let current = 0;
+      if (live) {
+        current = Number(live.value);
+        if (!Number.isSafeInteger(current) || String(current) !== live.value) {
+          throw new TypeError(
+            `cache-memory: cannot increment "${key}": the value is not an integer`
+          );
+        }
+      }
+      const next = current + by;
+      if (!Number.isSafeInteger(next)) {
+        throw new RangeError(
+          `cache-memory: incrementing "${key}" would leave the safe integer range`
+        );
+      }
+      const entry: Entry = {
+        value: String(next),
+        // Only a key this call creates gets an expiry; an existing key keeps the one it has.
+        expiresAt: live ? live.expiresAt : seconds === undefined ? null : now() + seconds * 1000,
+      };
+      entries.delete(key);
+      entries.set(key, entry);
+      if (entries.size > maxEntries) {
+        sweep();
+        while (entries.size > maxEntries) {
+          entries.delete(entries.keys().next().value as string);
+        }
+      }
+      return next;
+    },
   };
 
   return {

@@ -330,7 +330,7 @@ async function members(s: Session, orgId: string): Promise<string[]> {
   return (r.json.data as { email: string | null }[]).map(m => m.email ?? '').sort();
 }
 
-/** sign up, organisation, invite, worker log, second user, accept, members. */
+/** sign up, organization, invite, worker log, second user, accept, members. */
 async function tenancyFlow(c: Cluster, p: Proj, tag: string) {
   const owner = await signUp(c, p, `owner-${tag}@example.test`, 'Owner');
   const orgId = await createOrg(owner, `Org ${tag}`);
@@ -350,7 +350,7 @@ async function tenancyFlow(c: Cluster, p: Proj, tag: string) {
   const list = await members(owner, orgId);
   check(
     list.includes(owner.email) && list.includes(guestEmail),
-    `members of the organisation: ${JSON.stringify(list)}, expected ${owner.email} and ${guestEmail}`
+    `members of the organization: ${JSON.stringify(list)}, expected ${owner.email} and ${guestEmail}`
   );
   return { owner, guest, orgId, members: list };
 }
@@ -364,7 +364,7 @@ async function readFlow(s: Session, orgId: string, expect: string[]): Promise<vo
   const orgs = await s.client.get('/api/tenancy/orgs');
   check(
     orgs.status === 200 && (orgs.json.data as { id: string }[]).some(o => o.id === orgId),
-    `organisations: ${orgs.status} ${orgs.text.slice(0, 200)}`
+    `organizations: ${orgs.status} ${orgs.text.slice(0, 200)}`
   );
   const list = await members(s, orgId);
   for (const e of expect) check(list.includes(e), `members ${JSON.stringify(list)} lack ${e}`);
@@ -658,9 +658,9 @@ async function main(): Promise<number> {
 
     // 3 -----------------------------------------------------------------------------------------
     let flowA: Awaited<ReturnType<typeof tenancyFlow>> | undefined;
-    if (!a2) skip('3', 'sign up, organisation, invite, accept, members', 'step 2 failed');
+    if (!a2) skip('3', 'sign up, organization, invite, accept, members', 'step 2 failed');
     else {
-      await step('3', 'sign up, organisation, invite via the worker, accept, members', async () => {
+      await step('3', 'sign up, organization, invite via the worker, accept, members', async () => {
         const before = pods(c, A.ns, sel(A, 'api')).map(x => apiRequests(c, A, x.name));
         flowA = await tenancyFlow(c, A, `a${RUN}`);
         // Spread: plain reads, each on a new connection, so the ingress balances them.

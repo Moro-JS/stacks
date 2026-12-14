@@ -10,7 +10,7 @@
 | `add <module…> [--replace]` | installs modules (and offers providers for missing capabilities), then `gen`; `--replace` swaps an installed provider for a new one that provides the same capability |
 | `remove <module…>` | uninstalls modules, then `gen` |
 | `gen [--check]` | regenerates derived files; `--check` writes nothing and fails if any would change |
-| `dev [--no-services \| --down] [--verbose]` | starts backing services, migrates, runs api, worker and web with labelled logs, then prints where each is |
+| `dev [--no-services \| --down] [--verbose]` | starts backing services, migrates, runs api, worker and web with labeled logs, then prints where each is |
 | `migrate [--check]` | generates a migration from the current tables if needed and applies it; `--check` only reports whether one would be generated |
 | `status [module]` | lists files changed, added or deleted since install |
 | `diff <module>` | shows local changes against the installed version |
@@ -18,7 +18,7 @@
 | `build` | bundles the api's entry files for the server image |
 | `test [module]` | runs the api's tests and every installed module's server tests on the test database |
 | `doctor [--replicas]` | checks the project; `--replicas` adds the scale checks |
-| `list` | lists modules and stacks in the configured registries |
+| `list` | lists modules and stacks in the configured registries: name, plain title, kind and latest version on one line, the description under it |
 | `pack <module folder>` | checks a module and adds it to a registry folder |
 | `registry build --out <dir> [--from <dir>]` | builds a static registry from a folder of modules (used to publish) |
 | `deploy images [--tag <tag>] [--push] [--registry <prefix>]` | builds the server and web images (see deploy-units.md) |
@@ -46,7 +46,7 @@ Everything here is derived from `moro.stack.json` and the installed modules' man
 |---|---|
 | `packages/db/**` | the generated `@stack/db` package (see tables.md) |
 | `modules/<name>/{contract,server,web}/package.json` | each module package's `package.json`, from the manifest |
-| `apps/api/src/modules.gen.ts` | imports every installed server package, exports `modules` |
+| `apps/api/src/modules.gen.ts` | imports every installed server package, exports `modules` and the type `ModuleOptions` (each installed module's name mapped to its options input type; `stack.config.ts` is checked against it) |
 | `apps/api/src/roles.gen.ts` | the installed modules' `defaultRoles`, merged, exported as `moduleRoles` |
 | `apps/web/src/modules.gen.ts` | imports every installed web package's `register`, exports `modules` |
 | `apps/web/src/contracts.gen.ts` | every installed module's contract, for the web app's typed client |
@@ -69,7 +69,7 @@ Workspace dependencies are written as `workspace:*` under pnpm and `*` under npm
 index.ts               the public API, re-exported as @morojs/stacks/cli
 bin.ts                 argument parsing and command dispatch (bin/stacks.js calls it)
 project.ts             Project: find the root, load and save moro.stack.json and moro.lock.json, list installed modules
-hash.ts                SHA-256 over LF-normalised content; integrity of a payload
+hash.ts                SHA-256 over LF-normalized content; integrity of a payload
 registry/source.ts     resolve a module spec to a payload: registry name, name@version, URL, local folder
 registry/build.ts      build a static registry from registry/modules, registry/providers, registry/stacks
 install.ts             addModules, removeModules: copy files, env keys, secrets, lockfile
@@ -158,6 +158,7 @@ apps/api/
   package.json  tsconfig.json  vitest.config.ts  Dockerfile
   src/api.ts  src/worker.ts  src/realtime.ts  src/migrate.ts
   src/roles.ts                 the project's role map, on top of roles.gen.ts
+  src/stack.config.ts          the project's settings for installed modules (module options); gen never writes it
   drizzle/                     the migration history
 apps/web/
   package.json  tsconfig.json  next.config.mjs  postcss.config.mjs  Dockerfile
@@ -219,7 +220,7 @@ morojs-stacks pack <module folder> [--out <registry dir>] [--registry <url|path|
 
 Checks a module and, when every check passes and `--out` is given, adds that version to a registry folder. Every check runs and every problem is reported with its file and line; nothing stops at the first. The exit code is 0 only when all pass.
 
-1. **Manifest and tables.** The manifest parses and has a description, a publisher and an SPDX `license`; its `stacks` range includes this kit; `databases` is present when the module has tables; every file the manifest names exists; every table passes the generator's rules.
+1. **Manifest and tables.** The manifest parses (with an unknown key as an error: authoring is strict, reading is not) and has a `title` (one line, at most 40 characters), a description, a publisher and an SPDX `license`; its `stacks` range includes this kit; `databases` is present when the module has tables; every file the manifest names exists; every table passes the generator's rules.
 2. **Files.** Text only, at most 256 KB each. No `node_modules`, build output, lockfiles or `.env*` files. No hand-written `package.json` in `contract/`, `server/` or `web/`. No secrets (private key blocks and common token formats); a secret is reported by file name only.
 3. **Imports**, from a static scan of `import`, `export … from`, `import()` and `require` with string literals:
    - `contract/` imports only relative files inside `contract/`, `zod` and `@morojs/client`.

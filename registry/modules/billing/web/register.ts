@@ -2,7 +2,7 @@ import { defineWebModule } from '@morojs/stacks/web';
 
 export default defineWebModule({
   name: 'billing',
-  // Billing belongs to the organisation when tenancy is installed and to the user otherwise.
+  // Billing belongs to the organization when tenancy is installed and to the user otherwise.
   settings: [
     {
       id: 'billing',

@@ -36,7 +36,7 @@ const base = {
 export const operator = { user: 'u-op|op@example.test|Op', role: 'operator' };
 export const viewer = { user: 'u-view|view@example.test|View', role: 'viewer' };
 export const nobody = { user: 'u-none|none@example.test|None', role: 'nobody' };
-/** Any signed-in user whose platform role is the default, optionally with an organisation role. */
+/** Any signed-in user whose platform role is the default, optionally with an organization role. */
 export const plainUser = { user: 'u-plain|plain@example.test|Plain', role: 'user' };
 export type Caller = { user: string; role: string; orgRole?: string };
 
@@ -76,8 +76,8 @@ const identityModule = defineModule({
   },
 });
 
-// Tenancy stand-in: the organisation role comes from `x-test-org-role`, so a test can make a
-// caller an organisation owner or member independently of their platform role.
+// Tenancy stand-in: the organization role comes from `x-test-org-role`, so a test can make a
+// caller an organization owner or member independently of their platform role.
 const tenantModule = defineModule({
   manifest: {
     ...base,

@@ -1,7 +1,7 @@
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { mkdir, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve, sep } from 'node:path';
-import type { StorageCapability } from '@morojs/stacks/kit';
+import { sanitizeDownloadName, type StorageCapability } from '@morojs/stacks/kit';
 import { assertValidKey, pathFor } from './keys.js';
 
 export const DOWNLOAD_PATH = '/api/storage-local/download';
@@ -16,11 +16,19 @@ export interface StoredObject {
 export interface LocalStorage {
   capability: StorageCapability;
   /** The object a signed download asks for, or null when the signature, expiry or key is bad. */
-  readSigned(key: unknown, expires: unknown, sig: unknown): Promise<StoredObject | null>;
+  readSigned(
+    key: unknown,
+    expires: unknown,
+    sig: unknown,
+    name?: unknown
+  ): Promise<StoredObject | null>;
 }
 
-function sign(secret: string, key: string, expires: number): Buffer {
-  return createHmac('sha256', secret).update(`${expires}\n${key}`).digest();
+// The download name is part of what is signed, so a link cannot be given another name. A link
+// without one signs exactly what it did in 1.0, so links issued before an update still verify.
+function sign(secret: string, key: string, expires: number, name?: string): Buffer {
+  const payload = name === undefined ? `${expires}\n${key}` : `${expires}\n${key}\n${name}`;
+  return createHmac('sha256', secret).update(payload).digest();
 }
 
 function validContentType(value: string): boolean {
@@ -60,7 +68,9 @@ export function createLocalStorage(options: {
     }
     let contentType = DEFAULT_TYPE;
     try {
-      const stored = JSON.parse(await readFile(pathFor(meta, key), 'utf8')) as { contentType?: unknown };
+      const stored = JSON.parse(await readFile(pathFor(meta, key), 'utf8')) as {
+        contentType?: unknown;
+      };
       if (typeof stored.contentType === 'string' && validContentType(stored.contentType)) {
         contentType = stored.contentType;
       }
@@ -97,7 +107,7 @@ export function createLocalStorage(options: {
       return found ? found.body : null;
     },
 
-    async signedUrl(key, expiresInSeconds) {
+    async signedUrl(key, expiresInSeconds, signOptions) {
       assertValidKey(key);
       if (
         !Number.isInteger(expiresInSeconds) ||
@@ -109,15 +119,29 @@ export function createLocalStorage(options: {
         );
       }
       const expires = Math.floor(now() / 1000) + expiresInSeconds;
-      const sig = sign(options.secret, key, expires).toString('base64url');
+      const name =
+        signOptions?.downloadName === undefined
+          ? undefined
+          : sanitizeDownloadName(signOptions.downloadName);
+      const sig = sign(options.secret, key, expires, name).toString('base64url');
       const query = new URLSearchParams({ key, expires: String(expires), sig });
+      if (name !== undefined) query.set('name', name);
       return `${options.appUrl.replace(/\/+$/, '')}${DOWNLOAD_PATH}?${query}`;
+    },
+
+    // Idempotent: a key that is not there is already deleted. The metadata goes first, so a
+    // crash between the two leaves bytes without a type (served as a download) rather than a
+    // type for nothing.
+    async delete(key) {
+      assertValidKey(key);
+      await rm(pathFor(meta, key), { force: true });
+      await rm(pathFor(objects, key), { force: true });
     },
   };
 
   return {
     capability,
-    async readSigned(key, expires, sig) {
+    async readSigned(key, expires, sig, name) {
       if (typeof key !== 'string' || typeof expires !== 'string' || typeof sig !== 'string') {
         return null;
       }
@@ -128,7 +152,8 @@ export function createLocalStorage(options: {
         return null;
       }
       const given = Buffer.from(sig, 'base64url');
-      const wanted = sign(options.secret, key, Number(expires));
+      if (name !== undefined && typeof name !== 'string') return null;
+      const wanted = sign(options.secret, key, Number(expires), name);
       if (given.length !== wanted.length || !timingSafeEqual(given, wanted)) return null;
       if (Number(expires) * 1000 <= now()) return null;
       return read(key);

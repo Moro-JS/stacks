@@ -78,7 +78,7 @@ export const contract = defineContract({
       permission: 'billing:read',
     },
     // The subscription in mock mode; `{ checkoutUrl }` when the provider needs a hosted checkout.
-    // 400 `unknown_plan` (not in the catalogue, or free); 409 `already_subscribed`.
+    // 400 `unknown_plan` (not in the catalog, or free); 409 `already_subscribed`.
     subscribe: {
       method: 'POST',
       path: '/subscribe',

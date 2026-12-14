@@ -31,7 +31,7 @@ When realtime runs as its own unit, `/api/realtime/*` goes to it instead.
 
 1. **No state in a pod.** Sessions, rate-limit counters, caches and job state live in the database or Redis. `doctor` reports anything in memory when more than one replica is configured.
 2. **Config comes from the environment.** Each module declares its keys; the generators put `secret` keys in a Secret and the rest in a ConfigMap.
-3. **Health:** the api, worker and realtime units serve `/health` (process is up) and `/health/ready` (database reachable). The worker listens on a health-only port. The web unit serves `/health` only, and deliberately does not call the api from it: an api outage must not make Kubernetes restart the web pods too.
+3. **Health:** the api, worker and realtime units serve `/health` (process is up) and `/health/ready` (database reachable). The worker listens on a health-only port. A worker's health listener also serves a module's GET routes mounted through `ctx.app`; the kit mounts none of the modules' own routes there. The web unit serves `/health` only, and deliberately does not call the api from it: an api outage must not make Kubernetes restart the web pods too.
 4. **Shutdown:** on SIGTERM a unit keeps serving for a short delay so the ingress stops routing to it, then drains in-flight requests or the current jobs, then exits. The pod's termination grace period is set longer than delay plus drain.
 5. **Proxy trust:** the api trusts the ingress's forwarded headers so rate limiting and audit logs see the real client address.
 
@@ -48,7 +48,7 @@ When realtime runs as its own unit, `/api/realtime/*` goes to it instead.
 `dev` runs the same units on one machine:
 
 - backing services through `deploy/compose.yaml`
-- migrate, then api, worker and web as local processes with labelled logs
+- migrate, then api, worker and web as local processes with labeled logs
 - the web dev server proxies `/api/*` to the api, so the browser sees one origin exactly as it does behind the ingress
 
 ## Generated files
@@ -67,4 +67,11 @@ A SQLite project is one file with one writer, so it cannot be split into pods. `
 | storage provider is the local disk | each pod has its own files | install `storage-s3` |
 | realtime without a backplane | a message published on one pod never reaches sockets on another | install a `pubsub` provider (`pubsub-redis`) |
 | MoroJS route-level rate limits in use | counters are per pod | accept per-pod limits, or use a shared limiter |
+| `rate-limit` counting in `cache-memory` | each replica counts separately, so a caller can make N times the limit with N replicas | `morojs-stacks add cache-redis --replace` |
+| `rate-limit` with `trustProxy` blank in `deploy/values.yaml` | every caller shares the ingress address | set `trustProxy: 1` |
 | SQLite database | one writer, one file | select PostgreSQL or MySQL |
+
+## Pod annotations and scraping
+
+Every unit of the chart (`api`, `web`, `worker`, and `realtime` when it exists) takes `podAnnotations` in `values.yaml`, added to its pods beside the chart's own checksum annotations. When the `metrics` module is installed the chart also has `metrics.serviceMonitor.enabled` and `metrics.podMonitor.enabled` (both `false`), which render a Prometheus Operator `ServiceMonitor` for the api Service and a `PodMonitor` for the worker pods. Both scrape `/api/metrics/prometheus` on the `http` port and authorize with the `METRICS_TOKEN` key of the chart's Secret (or of `existingSecret`). A project without `metrics` gets neither value nor template.
+

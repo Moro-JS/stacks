@@ -176,7 +176,7 @@ for (const target of targets) {
     const sqlite = target.dialect === 'sqlite';
     const noSqlite = {
       skip: sqlite
-        ? 'a server-database behaviour; the SQLite equivalent is tested separately'
+        ? 'a server-database behavior; the SQLite equivalent is tested separately'
         : false,
     };
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -789,7 +789,7 @@ for (const target of targets) {
       const db_ = (h: { db: any }) => h.db;
 
       test(
-        'a real deadlock aborts exactly one side with an error isDeadlock recognises',
+        'a real deadlock aborts exactly one side with an error isDeadlock recognizes',
         noSqlite,
         async () => {
           await seed('dla');
@@ -874,7 +874,7 @@ for (const target of targets) {
 
       // SQLite has one writer, so no deadlock can form. What it has instead is a writer that
       // waits for the lock and gives up after connectTimeoutMs; that is the error isDeadlock
-      // recognises, and retrying the whole transaction is the right response.
+      // recognizes, and retrying the whole transaction is the right response.
       describe('a second writer (sqlite)', { skip: !sqlite }, () => {
         const holdWriteLock = async (ms: number) => {
           let release!: () => void;
@@ -907,7 +907,7 @@ for (const target of targets) {
           }
         });
 
-        test('gives up after connectTimeoutMs with an error isDeadlock recognises', async () => {
+        test('gives up after connectTimeoutMs with an error isDeadlock recognizes', async () => {
           const impatient = mod.createDb(target.url, { connectTimeoutMs: 150 });
           try {
             const holder = holdWriteLock(700);

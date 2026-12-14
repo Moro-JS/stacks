@@ -1,7 +1,8 @@
 {
   "name": "realtime",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "kind": "feature",
+  "title": "Realtime (WebSockets)",
   "description": "Pushes events from the server to browsers over WebSockets, by room.",
   "stacks": "^1.0.0",
   "provides": ["realtime"],
@@ -18,7 +19,7 @@
     },
     "REALTIME_RECHECK_SECONDS": {
       "default": "300",
-      "description": "How often, in seconds, each socket's room memberships and session are checked again (at least 30). A person removed from an organisation stops receiving its events, and a socket whose session ended is closed, within about this long"
+      "description": "How often, in seconds, each socket's room memberships and session are checked again (at least 30). A person removed from an organization stops receiving its events, and a socket whose session ended is closed, within about this long"
     }
   },
   "dependencies": {

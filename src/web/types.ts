@@ -24,14 +24,14 @@ export interface NavItem {
   permission?: string;
 }
 
-/** `auto` is listed under the organisation when the session has one, and as personal otherwise. */
+/** `auto` is listed under the organization when the session has one, and as personal otherwise. */
 export type SettingsScope = 'user' | 'org' | 'auto';
 
 export interface SettingsPanel {
   id: string;
   label: string;
   href: string;
-  /** `user` panels are personal; `org` panels appear only when the request is for an organisation. */
+  /** `user` panels are personal; `org` panels appear only when the request is for an organization. */
   scope: SettingsScope;
   order?: number;
   permission?: string;

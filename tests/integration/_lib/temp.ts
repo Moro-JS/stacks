@@ -131,7 +131,7 @@ export function beginRun(runner: string): RunTemp {
     }
   };
 
-  // Last line of defence for process.exit(), uncaught errors and anything that skips finish().
+  // Last line of defense for process.exit(), uncaught errors and anything that skips finish().
   process.on('exit', code => {
     killAll();
     if (retained || (keep && code !== 0)) {

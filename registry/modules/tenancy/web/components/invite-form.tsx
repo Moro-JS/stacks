@@ -18,7 +18,7 @@ import { errorKey } from '../lib/errors';
 import { useTenancyApi } from '../lib/use-api';
 import type { Role } from './members-table';
 
-/** `orgId` is the organisation the request is for, passed down from the session. */
+/** `orgId` is the organization the request is for, passed down from the session. */
 export function InviteForm({ orgId }: { orgId: string }) {
   const t = useT();
   const api = useTenancyApi();

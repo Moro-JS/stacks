@@ -4,6 +4,8 @@ import type { Moro } from '@morojs/moro';
 import type {
   Capabilities,
   CapabilityName,
+  Job,
+  JobHandler,
   EventsCapability,
   QueueCapability,
   RealtimeCapability,
@@ -15,11 +17,11 @@ import { describeError } from './errors.js';
 import type { EventRuntime } from './events.js';
 import type { KitLogger } from './logger.js';
 import type { StackProcess } from './manifest.js';
-import type { ModuleContext, Middleware } from './module.js';
+import type { JobObserver, ModuleContext, Middleware, MiddlewareOptions } from './module.js';
 import type { QueueFacade } from './queue-facade.js';
 import { KIT_CAPABILITIES, type PlannedModule } from './resolve.js';
-import type { AuthMode, ContractLike, RouteDefinition } from './route-types.js';
-import { mountRoute, type RouteEnv } from './routes.js';
+import type { AuthMode, ContractLike, RouteDefinition, RouteDescription } from './route-types.js';
+import { mountPath, mountRoute, type RouteEnv } from './routes.js';
 import { parseSchedule, type Scheduler } from './schedule.js';
 
 const HTTP_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
@@ -45,6 +47,15 @@ export interface Kernel {
   upgradeHooks: Array<{ prefix: string; verify: UpgradeVerify }>;
   shutdownHooks: Array<{ module: string; fn: () => void | Promise<void> }>;
   routeEnv: RouteEnv;
+  /** Every route registered so far by any module, in registration order. */
+  routes: RouteDescription[];
+  /** App-wide middleware as modules registered it; the kit hands it to the app, in order, once every module is set up. */
+  middleware: Array<{ fn: Middleware; first: boolean }>;
+  /** Installed module that provides each capability (every installed module, whichever process it runs in). */
+  providers: ReadonlyMap<CapabilityName, string>;
+  production: boolean;
+  jobObservers: JobObserver[];
+  now: () => number;
   /** The module that supplied the queue; null while the in-memory queue is in use. */
   queueProvidedBy: string | null;
   /** True when this process runs subscribers, jobs and workers (a worker, or a dev api). */
@@ -55,7 +66,8 @@ export interface Kernel {
 export function buildContext(
   kernel: Kernel,
   planned: PlannedModule,
-  env: Record<string, string>
+  env: Record<string, string>,
+  options: unknown
 ): ModuleContext {
   const { manifest } = planned;
   const name = manifest.name;
@@ -171,10 +183,49 @@ export function buildContext(
   };
 
   const mount = (route: Parameters<typeof mountRoute>[1]) => mountRoute(kernel.routeEnv, route);
+  const moduleTitle = manifest.title ? { moduleTitle: manifest.title } : {};
+
+  // Wraps a job handler so observers see it start, finish or fail. Observers never change the
+  // outcome, and one that throws is logged and skipped.
+  const observed =
+    (jobName: string, handler: JobHandler): JobHandler =>
+    async (job: Job) => {
+      const notify = (call: (o: JobObserver) => void): void => {
+        for (const o of kernel.jobObservers) {
+          try {
+            call(o);
+          } catch (err) {
+            log.error(`A job observer threw: ${describeError(err)}`);
+          }
+        }
+      };
+      if (kernel.jobObservers.length === 0) return handler(job);
+      const begun = kernel.now();
+      notify(o => o.started?.({ name: jobName, attempt: job.attempt }));
+      try {
+        await handler(job);
+      } catch (error) {
+        const durationMs = kernel.now() - begun;
+        notify(o =>
+          o.failed?.({
+            name: jobName,
+            attempt: job.attempt,
+            durationMs,
+            error,
+            willRetry: job.maxAttempts !== undefined && job.attempt < job.maxAttempts,
+          })
+        );
+        throw error;
+      }
+      const durationMs = kernel.now() - begun;
+      notify(o => o.finished?.({ name: jobName, attempt: job.attempt, durationMs }));
+    };
 
   return {
     module: name,
     process: kernel.process,
+    options: options ?? Object.freeze({}),
+    production: kernel.production,
     env,
     log,
     db: kernel.db,
@@ -231,12 +282,17 @@ export function buildContext(
       kernel.upgradeHooks.push({ prefix: pathPrefix, verify });
     },
 
-    middleware(fn: Middleware) {
+    middleware(fn: Middleware, middlewareOptions?: MiddlewareOptions) {
       if (kernel.process !== 'api') return;
       if (typeof fn !== 'function' || fn.length < 3) fail('middleware must be (req, res, next)');
-      Promise.resolve(kernel.app.use(fn)).catch(err =>
-        log.error(`Could not register middleware: ${describeError(err)}`)
-      );
+      kernel.middleware.push({ fn, first: middlewareOptions?.first === true });
+    },
+
+    providerOf: cap => kernel.providers.get(cap),
+
+    onJob(observer: JobObserver) {
+      if (!observer || typeof observer !== 'object') fail('onJob needs an observer object');
+      kernel.jobObservers.push(observer);
     },
 
     route(def: RouteDefinition) {
@@ -248,6 +304,16 @@ export function buildContext(
           def.permission,
           `Module "${name}" route ${def.method} ${def.path}`
         );
+      kernel.routes.push(
+        Object.freeze({
+          module: name,
+          ...moduleTitle,
+          method: def.method,
+          path: mountPath(name, def.path),
+          auth,
+          ...(def.permission ? { permission: def.permission } : {}),
+        })
+      );
       if (kernel.process !== 'api') return;
       mount({
         method: def.method,
@@ -281,6 +347,24 @@ export function buildContext(
             `Module "${name}" route ${key}`
           );
       }
+      for (const key of keys) {
+        const r = contract.routes[key];
+        kernel.routes.push(
+          Object.freeze({
+            module: name,
+            ...moduleTitle,
+            method: r.method,
+            path: mountPath(name, r.path),
+            auth: r.auth ?? 'required',
+            ...(r.permission ? { permission: r.permission } : {}),
+            name: key,
+            ...(r.params ? { params: r.params } : {}),
+            ...(r.query ? { query: r.query } : {}),
+            ...(r.body ? { body: r.body } : {}),
+            ...(r.response ? { response: r.response } : {}),
+          })
+        );
+      }
       if (kernel.process !== 'api') return;
       for (const key of keys) {
         const r = contract.routes[key];
@@ -311,14 +395,16 @@ export function buildContext(
       if (!kernel.background) return;
       kernel.scheduler.add(jobName, parsed);
       // One at a time: a slow run must not overlap the next tick of the same job.
-      kernel.facade.process(jobName, handler, { concurrency: 1 });
+      kernel.facade.process(jobName, observed(jobName, handler), { concurrency: 1 });
     },
 
     worker(queueName, handler, options) {
       prefixed('queue', queueName);
       if (!kernel.background) return;
-      kernel.facade.process(queueName, handler, options);
+      kernel.facade.process(queueName, observed(queueName, handler), options);
     },
+
+    describeRoutes: () => [...kernel.routes],
 
     authorize: kernel.authorize,
 

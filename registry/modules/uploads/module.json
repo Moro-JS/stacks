@@ -1,0 +1,38 @@
+{
+  "name": "uploads",
+  "version": "1.0.0",
+  "kind": "feature",
+  "title": "File uploads",
+  "description": "Signed-in people upload, list, download and delete files on the project's file storage.",
+  "stacks": "^1.1.0",
+  "requires": ["db", "identity", "storage"],
+  "optional": ["tenant"],
+  "databases": ["postgres", "mysql", "sqlite"],
+  "permissions": ["file:read", "file:write", "file:delete"],
+  "defaultRoles": {
+    "self": ["file:read", "file:write", "file:delete"],
+    "admin": ["file:read", "file:write", "file:delete"],
+    "member": ["file:read", "file:write"]
+  },
+  "dependencies": {
+    "contract": {},
+    "server": {},
+    "web": {},
+    "host": {}
+  },
+  "server": {
+    "entry": "./server/index.ts",
+    "tables": "./server/tables.ts",
+    "runs": ["api", "worker"]
+  },
+  "web": {
+    "next": {
+      "register": "./web/register.ts",
+      "routes": {
+        "/files": "./web/pages/files.tsx"
+      }
+    }
+  },
+  "publisher": "morojs",
+  "license": "MIT"
+}

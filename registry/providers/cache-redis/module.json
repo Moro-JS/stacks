@@ -1,10 +1,11 @@
 {
   "name": "cache-redis",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "kind": "provider",
   "slot": "cache",
+  "title": "Cache: Redis",
   "description": "Cache shared by every replica, on Redis.",
-  "stacks": "^1.0.0",
+  "stacks": "^1.1.0",
   "provides": ["cache"],
   "env": {
     "REDIS_URL": {

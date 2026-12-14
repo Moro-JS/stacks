@@ -204,7 +204,7 @@ export function authConfig(options: CreateAuthOptions): AuthConfig {
       ...(options.log && { logger: betterAuthLogger(options.log) }),
       plugins: [bearer()],
       // The limiter counts per client address. The address is the one the framework worked out
-      // (`req.ip`, which honours the app's `server.trustProxy`), handed over in this header, and
+      // (`req.ip`, which honors the app's `server.trustProxy`), handed over in this header, and
       // nothing a request says about forwarding: Better Auth reads a multi-hop X-Forwarded-For
       // as "no address" and a single-hop one as the client's word, so a caller could pick their
       // own bucket. A request with no usable address still lands in a shared bucket, never none.

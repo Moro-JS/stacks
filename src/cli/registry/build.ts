@@ -43,15 +43,22 @@ async function publishedVersions(moduleDir: string): Promise<string[]> {
     .filter(v => semver.valid(v) !== null);
 }
 
-function indexEntry(payload: ModulePayload, versions: string[]): RegistryIndexModule {
+function indexEntry(
+  payload: ModulePayload,
+  versions: string[],
+  kitRanges: Record<string, string>
+): RegistryIndexModule {
   const m = payload.manifest;
   return {
     name: m.name,
     kind: m.kind,
     ...(m.slot ? { slot: m.slot } : {}),
+    ...(m.title ? { title: m.title } : {}),
     description: m.description,
     latest: m.version,
     versions,
+    // Beside `versions` and `latest`, which stay as they were for readers that predate it.
+    kitRanges,
     provides: m.provides,
     requires: m.requires,
     databases: m.databases ?? [],
@@ -69,7 +76,7 @@ export async function buildRegistry(
   const sources = new Map<string, ModulePayload>();
   for (const group of ['modules', 'providers']) {
     for (const folder of await subfolders(join(from, group))) {
-      const payload = await readModuleFolder(join(from, group, folder));
+      const payload = await readModuleFolder(join(from, group, folder), { strict: true });
       const name = payload.manifest.name;
       if (name !== folder) {
         throw new Error(
@@ -155,7 +162,12 @@ export async function buildRegistry(
     const latest = versions[versions.length - 1];
     const text = await readFile(join(dir, `${latest}.json`), 'utf8');
     await writeIfChanged(join(dir, 'latest.json'), text);
-    entries.push(indexEntry(JSON.parse(text) as ModulePayload, versions));
+    const kitRanges: Record<string, string> = {};
+    for (const v of versions) {
+      const file = JSON.parse(await readFile(join(dir, `${v}.json`), 'utf8')) as ModulePayload;
+      kitRanges[v] = file.manifest.stacks;
+    }
+    entries.push(indexEntry(JSON.parse(text) as ModulePayload, versions, kitRanges));
   }
 
   for (const stack of stacks)
@@ -164,7 +176,11 @@ export async function buildRegistry(
   const index: RegistryIndex = {
     registryVersion: 1,
     modules: entries,
-    stacks: stacks.map(s => ({ name: s.name, description: s.description })),
+    stacks: stacks.map(s => ({
+      name: s.name,
+      ...(s.title ? { title: s.title } : {}),
+      description: s.description,
+    })),
   };
   await writeIfChanged(join(out, 'index.json'), json(index));
   await writeIfChanged(

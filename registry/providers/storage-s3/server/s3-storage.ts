@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { AwsClient } from 'aws4fetch';
-import type { StorageCapability } from '@morojs/stacks/kit';
+import { contentDisposition, type StorageCapability } from '@morojs/stacks/kit';
 import { assertValidKey } from './keys.js';
 
 export const MAX_EXPIRES_SECONDS = 7 * 24 * 60 * 60;
@@ -20,7 +20,12 @@ export interface S3Config {
 const encodeKey = (key: string): string =>
   key
     .split('/')
-    .map(part => encodeURIComponent(part).replace(/[!'()*]/g, c => `%${c.charCodeAt(0).toString(16).toUpperCase()}`))
+    .map(part =>
+      encodeURIComponent(part).replace(
+        /[!'()*]/g,
+        c => `%${c.charCodeAt(0).toString(16).toUpperCase()}`
+      )
+    )
     .join('/');
 
 /** The URL an object lives at; no signature in it. */
@@ -51,7 +56,9 @@ export function parseConfig(env: Readonly<Record<string, string | undefined>>): 
       throw new Error('storage-s3: STORAGE_S3_ENDPOINT must be an http(s) URL');
     }
     if (url.search || url.hash || url.username || url.password) {
-      throw new Error('storage-s3: STORAGE_S3_ENDPOINT must not carry a query, fragment or credentials');
+      throw new Error(
+        'storage-s3: STORAGE_S3_ENDPOINT must not carry a query, fragment or credentials'
+      );
     }
   }
   const bucket = env.STORAGE_S3_BUCKET ?? '';
@@ -113,7 +120,8 @@ export function createS3Storage(config: S3Config): StorageCapability {
         },
         body: body as BodyInit,
       });
-      if (!res.ok) throw new Error(`storage-s3: put failed with status ${res.status}${await errorCode(res)}`);
+      if (!res.ok)
+        throw new Error(`storage-s3: put failed with status ${res.status}${await errorCode(res)}`);
       await res.arrayBuffer();
     },
 
@@ -124,11 +132,12 @@ export function createS3Storage(config: S3Config): StorageCapability {
         await res.arrayBuffer();
         return null;
       }
-      if (!res.ok) throw new Error(`storage-s3: get failed with status ${res.status}${await errorCode(res)}`);
+      if (!res.ok)
+        throw new Error(`storage-s3: get failed with status ${res.status}${await errorCode(res)}`);
       return new Uint8Array(await res.arrayBuffer());
     },
 
-    async signedUrl(key, expiresInSeconds) {
+    async signedUrl(key, expiresInSeconds, signOptions) {
       assertValidKey(key);
       if (
         !Number.isInteger(expiresInSeconds) ||
@@ -141,8 +150,32 @@ export function createS3Storage(config: S3Config): StorageCapability {
       }
       const url = new URL(objectUrl(config, key));
       url.searchParams.set('X-Amz-Expires', String(expiresInSeconds));
+      // Signed into the URL, so the service answers with this header and a cross-origin link
+      // saves under the file's own name (the `download` attribute is ignored across origins).
+      if (signOptions?.downloadName !== undefined) {
+        url.searchParams.set(
+          'response-content-disposition',
+          contentDisposition('attachment', signOptions.downloadName)
+        );
+      }
       const signed = await client.sign(url.toString(), { method: 'GET', aws: { signQuery: true } });
       return signed.url;
+    },
+
+    // DeleteObject answers 204 whether or not the key existed; a 404 is the same outcome.
+    async delete(key) {
+      assertValidKey(key);
+      const res = await send('delete', objectUrl(config, key), { method: 'DELETE' });
+      if (res.status === 404) {
+        await res.arrayBuffer();
+        return;
+      }
+      if (!res.ok) {
+        throw new Error(
+          `storage-s3: delete failed with status ${res.status}${await errorCode(res)}`
+        );
+      }
+      await res.arrayBuffer();
     },
   };
 }

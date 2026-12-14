@@ -46,7 +46,7 @@ export default defineModule({
     });
 
     // Job payloads can hold personal data, so the admin API exists only where there is someone to
-    // authorise. Identity is optional so that a project without it still has a queue.
+    // authorize. Identity is optional so that a project without it still has a queue.
     if (!ctx.maybe('identity')) {
       if (ctx.process === 'api') {
         ctx.log.info('queue-db: the admin API is off because no identity provider is installed');
@@ -54,7 +54,7 @@ export default defineModule({
       return;
     }
 
-    // The contract carries `auth` and `permission`, so the kit authorises before a handler runs.
+    // The contract carries `auth` and `permission`, so the kit authorizes before a handler runs.
     const handlers: Handlers = {
       stats: () => service.queueStats(ctx.db),
       listJobs: async ({ query }) => {

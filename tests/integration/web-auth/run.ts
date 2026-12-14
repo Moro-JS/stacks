@@ -718,7 +718,7 @@ async function runCombination(
           await expectUrl(reg, '/');
         }
         check(offsite.length === 0, `the browser tried to leave the site: ${offsite.join(', ')}`);
-        // A same-origin path with a query is honoured.
+        // A same-origin path with a query is honored.
         const page = await newSession('s6');
         await page.goto(`/login?next=${encodeURIComponent('/settings/account?tab=password')}`);
         await login(page, alice.email, PASSWORD);
@@ -958,7 +958,7 @@ async function runCombination(
 
     await step(
       '14',
-      'every page: one h1, every control labelled; verify page reports a bad link',
+      'every page: one h1, every control labeled; verify page reports a bad link',
       async () => {
         const signedOut = [
           '/login',
@@ -978,9 +978,9 @@ async function runCombination(
               ...document.querySelectorAll('input:not([type=hidden]), select, textarea'),
             ]
               .filter(el => {
-                const labelled = (el as HTMLInputElement).labels?.length;
+                const labeled = (el as HTMLInputElement).labels?.length;
                 return (
-                  !labelled && !el.getAttribute('aria-label') && !el.getAttribute('aria-labelledby')
+                  !labeled && !el.getAttribute('aria-label') && !el.getAttribute('aria-labelledby')
                 );
               })
               .map(el => el.outerHTML.slice(0, 80));

@@ -284,7 +284,13 @@ export function createDbQueue(options: DbQueueOptions): DbQueue {
     const done = (async () => {
       let failure: unknown;
       try {
-        await registration.handler({ id: row.id, name: row.name, payload: row.payload, attempt });
+        await registration.handler({
+          id: row.id,
+          name: row.name,
+          payload: row.payload,
+          attempt,
+          maxAttempts: row.maxAttempts,
+        });
       } catch (error) {
         failure = error ?? new Error('Job failed');
       }

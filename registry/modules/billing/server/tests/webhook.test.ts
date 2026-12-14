@@ -115,7 +115,7 @@ describe('subscribing through Stripe', () => {
       customer_email: 'alice@example.test',
       metadata: { subjectKind: 'user', subjectId: 'u-alice', plan: 'pro' },
       success_url: 'http://app.test/settings/billing?checkout=success',
-      cancel_url: 'http://app.test/settings/billing?checkout=cancelled',
+      cancel_url: 'http://app.test/settings/billing?checkout=canceled',
     });
     expect(await testDb.select().from(subscriptions)).toHaveLength(0);
     expect(received).toHaveLength(0);
@@ -204,8 +204,8 @@ describe('the webhook', () => {
     expect(reply.status).toBe(400);
   });
 
-  test('the handler verifies the exact bytes received, not a re-serialised body', async () => {
-    // Unusual spacing, key order and non-ASCII text: parsing and re-serialising would change
+  test('the handler verifies the exact bytes received, not a re-serialized body', async () => {
+    // Unusual spacing, key order and non-ASCII text: parsing and re-serializing would change
     // every one of these, and the signature (and the assertion below) would then fail.
     const body =
       '{ "type" : "customer.updated",\n  "id":"evt_raw",  "note": "café ✓ 🚀",\n "data":{"object":{}}  }';

@@ -1,10 +1,11 @@
 {
   "name": "cache-memory",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "kind": "provider",
   "slot": "cache",
+  "title": "Cache: in memory",
   "description": "In-process cache with TTL and LRU eviction. Single replica only.",
-  "stacks": "^1.0.0",
+  "stacks": "^1.1.0",
   "provides": ["cache"],
   "env": {
     "CACHE_MEMORY_MAX_ENTRIES": {

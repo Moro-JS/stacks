@@ -299,7 +299,7 @@ describe('env', () => {
     });
   });
 
-  test('APP_URL reaches every module without being declared, defaulted and normalised', async () => {
+  test('APP_URL reaches every module without being declared, defaulted and normalized', async () => {
     const seen: string[] = [];
     const modules = [mod('alpha', {}, ctx => void seen.push(ctx.env.APP_URL))];
     await boot({ modules });

@@ -17,7 +17,7 @@ A room is a string, `<prefix>:<rest>`. Nobody can join a room that has not been 
 | Room | Who may join | Defined by |
 |---|---|---|
 | `user:<userId>` | that user | realtime |
-| `org:<orgId>` | members of the organisation | realtime, when tenancy is installed |
+| `org:<orgId>` | members of the organization | realtime, when tenancy is installed |
 | `<module>:<anything>` | whatever that module decides | the module, with `defineRoom` |
 
 ```ts
@@ -32,7 +32,7 @@ The socket endpoint is `/api/realtime`. The handshake is authenticated with the 
 
 After connecting, the client asks to join rooms. Each request is checked against the room's definition, and a refused join does not reveal whether the room exists.
 
-Membership does not stay valid for ever. Every `REALTIME_RECHECK_SECONDS` (default 300) the module re-checks each socket's session and each room it has joined. A membership that no longer passes is removed and the client is told with a `left` message; a socket whose session has ended is closed. Someone removed from an organisation therefore stops receiving its events within that interval.
+Membership does not stay valid for ever. Every `REALTIME_RECHECK_SECONDS` (default 300) the module re-checks each socket's session and each room it has joined. A membership that no longer passes is removed and the client is told with a `left` message; a socket whose session has ended is closed. Someone removed from an organization therefore stops receiving its events within that interval.
 
 The browser connects to the web app's own origin by default. The Next.js rewrite passes WebSocket upgrades through to the api, in development and in the production server, and behind an ingress `/api/realtime` is routed directly. A project whose sockets must go to another origin sets `NEXT_PUBLIC_REALTIME_URL`; the session cookie has to reach that origin too.
 
@@ -52,7 +52,7 @@ The hook shares one socket per page, joins the room while a component using it i
 
 ## Scaling
 
-| Setup | Behaviour |
+| Setup | Behavior |
 |---|---|
 | one api replica, no `pubsub` provider | works; sockets and publishers are in one process |
 | several replicas, or publishing from the worker, no `pubsub` provider | messages reach only sockets on the publishing pod; `doctor --replicas` fails this |

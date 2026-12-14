@@ -5,7 +5,7 @@
 // Creates a real project through the CLI with the real tenancy module and `testid` (identity from
 // a cookie, so the real auth module is not needed), installs it, migrates a fresh database,
 // builds the Next.js app and starts api, worker and web. Then drives a real Chromium with two
-// browser contexts (Alice and Bob) through organisations, members and invites.
+// browser contexts (Alice and Bob) through organizations, members and invites.
 // Ports 37050-37099, databases ws_webtenancy_*.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
@@ -231,7 +231,7 @@ async function runCombination(dialect: Dialect, pm: Pm, slot: number, registry: 
     return user;
   };
 
-  /** Every labelled-control and single-h1 rule, checked on the page as it is now. */
+  /** Every labeled-control and single-h1 rule, checked on the page as it is now. */
   const audit = async (page: Page, where: string): Promise<void> => {
     const h1 = await page.locator('h1').count();
     check(h1 === 1, `${where}: expected one h1, found ${h1}`);
@@ -242,13 +242,13 @@ async function runCombination(dialect: Dialect, pm: Pm, slot: number, registry: 
       );
       for (const el of controls) {
         if (el.closest('[aria-hidden="true"]')) continue;
-        const labelled =
+        const labeled =
           (el as HTMLInputElement).labels?.length ||
           el.getAttribute('aria-label') ||
           el.getAttribute('aria-labelledby');
         const text = (el.textContent ?? '').trim();
         const needsLabel = el.matches('input, textarea, select');
-        if (needsLabel ? !labelled : !labelled && !text) bad.push(el.outerHTML.slice(0, 120));
+        if (needsLabel ? !labeled : !labeled && !text) bad.push(el.outerHTML.slice(0, 120));
       }
       return bad;
     });
@@ -303,7 +303,7 @@ async function runCombination(dialect: Dialect, pm: Pm, slot: number, registry: 
     if (options.audit !== false) await audit(page, `${u.name} ${path} (client-side)`);
   };
 
-  const switcher = (p: Page): Locator => p.getByRole('button', { name: /Switch organisation$/ });
+  const switcher = (p: Page): Locator => p.getByRole('button', { name: /Switch organization$/ });
   const currentOrg = async (p: Page): Promise<string> => (await switcher(p).innerText()).trim();
   const expectOrg = (u: User, name: string) =>
     until(
@@ -472,24 +472,24 @@ async function runCombination(dialect: Dialect, pm: Pm, slot: number, registry: 
     let acmeId = '';
     let bobPersonalId = '';
 
-    await step('b1', "Alice's first visit: personal organisation, switcher, /orgs", async () => {
+    await step('b1', "Alice's first visit: personal organization, switcher, /orgs", async () => {
       await visit(alice, '/orgs');
       await expectOrg(alice, 'Alice');
       const r = row(alice.page, 'Alice');
-      check((await r.count()) === 1, 'no row for the personal organisation in /orgs');
+      check((await r.count()) === 1, 'no row for the personal organization in /orgs');
       check(
         /Owner/.test(await r.innerText()),
         `the row does not say Owner: ${await r.innerText()}`
       );
-      check(/Personal/.test(await r.innerText()), 'the personal organisation is not marked');
-      await alice.page.getByRole('button', { name: /Switch organisation$/ }).click();
-      await seen(alice.page, 'All organisations');
+      check(/Personal/.test(await r.innerText()), 'the personal organization is not marked');
+      await alice.page.getByRole('button', { name: /Switch organization$/ }).click();
+      await seen(alice.page, 'All organizations');
       await alice.page.keyboard.press('Escape');
     });
 
     await step('b2', 'Alice creates Acme: switcher and members', async () => {
-      await alice.page.getByLabel('Organisation name').fill(ACME);
-      await alice.page.getByRole('button', { name: 'Create organisation' }).click();
+      await alice.page.getByLabel('Organization name').fill(ACME);
+      await alice.page.getByRole('button', { name: 'Create organization' }).click();
       await expectOrg(alice, ACME);
       await until('Acme in the list', () => row(alice.page, ACME).isVisible());
       acmeId = await currentOrgId(alice);
@@ -502,8 +502,8 @@ async function runCombination(dialect: Dialect, pm: Pm, slot: number, registry: 
     });
 
     await step('b3', 'Alice renames Acme: switcher and list', async () => {
-      await to(alice, '/settings/organisation');
-      await alice.page.getByLabel('Organisation name').fill(ACME2);
+      await to(alice, '/settings/organization');
+      await alice.page.getByLabel('Organization name').fill(ACME2);
       await alice.page.getByRole('button', { name: 'Save name' }).click();
       await expectOrg(alice, ACME2);
       await to(alice, '/orgs');
@@ -517,6 +517,18 @@ async function runCombination(dialect: Dialect, pm: Pm, slot: number, registry: 
       );
     });
 
+    await step('b3b', 'the 1.0 address of the settings page still opens it', async () => {
+      await visit(alice, '/settings/organisation');
+      check(
+        pathOf(alice.page) === '/settings/organization',
+        `/settings/organisation ended at ${pathOf(alice.page)}`
+      );
+      check(
+        (await alice.page.getByLabel('Organization name').count()) === 1,
+        'the settings form is not on the page the old address leads to'
+      );
+    });
+
     let bobLink = '';
     await step('b4', 'Alice invites Bob; the link is in the worker log', async () => {
       bobLink = await invite(alice, bob.email);
@@ -527,7 +539,7 @@ async function runCombination(dialect: Dialect, pm: Pm, slot: number, registry: 
       );
     });
 
-    await step('b5', 'Bob opens the link, sees the organisation and role, accepts', async () => {
+    await step('b5', 'Bob opens the link, sees the organization and role, accepts', async () => {
       await visit(bob, bobLink);
       await seen(bob.page, `invited to join ${ACME2} as Member`);
       await bob.page.getByRole('button', { name: 'Accept invitation' }).click();
@@ -536,12 +548,12 @@ async function runCombination(dialect: Dialect, pm: Pm, slot: number, registry: 
       bobPersonalId = (await apiJson(bob, 'GET', '/orgs')).body.data.find(
         (o: any) => o.personal
       ).id;
-      await bob.page.getByRole('button', { name: /Switch organisation$/ }).click();
+      await bob.page.getByRole('button', { name: /Switch organization$/ }).click();
       await bob.page.getByRole('menu').waitFor({ state: 'visible' });
       const items = await bob.page.getByRole('menuitem').allInnerTexts();
       check(
         items.some(i => i.startsWith('Bob')) && items.some(i => i.startsWith(ACME2)),
-        `the switcher does not list both organisations: ${JSON.stringify(items)}`
+        `the switcher does not list both organizations: ${JSON.stringify(items)}`
       );
       await bob.page.keyboard.press('Escape');
       await bob.page.getByRole('menu').waitFor({ state: 'hidden' });
@@ -553,9 +565,9 @@ async function runCombination(dialect: Dialect, pm: Pm, slot: number, registry: 
       );
     });
 
-    await step('b5b', 'switching organisation changes the shell with no page reload', async () => {
-      // Bob is a member of Acme (Ltd) and owns his personal organisation: the switcher, the
-      // navigation and the settings groups must follow the organisation, on the same document.
+    await step('b5b', 'switching organization changes the shell with no page reload', async () => {
+      // Bob is a member of Acme (Ltd) and owns his personal organization: the switcher, the
+      // navigation and the settings groups must follow the organization, on the same document.
       await to(bob, '/settings');
       const settingsLinks = (): Promise<string[]> =>
         bob.page
@@ -592,26 +604,26 @@ async function runCombination(dialect: Dialect, pm: Pm, slot: number, registry: 
 
       await wait('the member settings list', ['Members']);
       check(
-        same(await groups(), ['Organisation']),
+        same(await groups(), ['Organization']),
         `member settings groups: ${JSON.stringify(await groups())}`
       );
       const memberNav = await navLinks();
       check(
-        ['Dashboard', 'Organisations', 'Settings'].every(n => memberNav.includes(n)),
+        ['Dashboard', 'Organizations', 'Settings'].every(n => memberNav.includes(n)),
         `the navigation is ${JSON.stringify(memberNav)}`
       );
 
       await pick('Bob');
-      await wait("the owner's settings list", ['Organisation', 'Members', 'Invites']);
-      check(await kept(bob.page), 'switching organisation replaced the document');
+      await wait("the owner's settings list", ['Organization', 'Members', 'Invites']);
+      check(await kept(bob.page), 'switching organization replaced the document');
       check(pathOf(bob.page) === '/settings', `moved to ${pathOf(bob.page)}`);
       const ownerNav = await navLinks();
       check(
         same(ownerNav, memberNav),
-        `the navigation changed with the organisation: ${JSON.stringify([memberNav, ownerNav])}`
+        `the navigation changed with the organization: ${JSON.stringify([memberNav, ownerNav])}`
       );
       check(
-        same(await groups(), ['Organisation']),
+        same(await groups(), ['Organization']),
         `owner settings groups: ${JSON.stringify(await groups())}`
       );
 
@@ -653,10 +665,10 @@ async function runCombination(dialect: Dialect, pm: Pm, slot: number, registry: 
           'the invite form is shown to a member'
         );
       });
-      await visit(bob, '/settings/organisation');
+      await visit(bob, '/settings/organization');
       const orgText = await bob.page.locator('main').innerText();
-      p.soft('organisation page', () => {
-        check(orgText.includes('You cannot change this organisation'), 'no explanation');
+      p.soft('organization page', () => {
+        check(orgText.includes('You cannot change this organization'), 'no explanation');
         check(!/Save name/.test(orgText), 'the rename form is shown to a member');
       });
       const refused = await apiJson(bob, 'GET', `/orgs/${acmeId}/invites`);
@@ -681,7 +693,7 @@ async function runCombination(dialect: Dialect, pm: Pm, slot: number, registry: 
         .getByRole('link')
         .allInnerTexts();
       check(
-        links.includes('Invites') && links.includes('Organisation') && links.includes('Members'),
+        links.includes('Invites') && links.includes('Organization') && links.includes('Members'),
         `the admin's settings list is ${JSON.stringify(links)}`
       );
       await to(bob, '/settings/members');
@@ -719,7 +731,7 @@ async function runCombination(dialect: Dialect, pm: Pm, slot: number, registry: 
         (await alice.page.getByRole('button', { name: 'Remove Bob' }).count()) === 1,
         'no remove button for Bob'
       );
-      await alice.page.getByRole('button', { name: 'Leave organisation' }).click();
+      await alice.page.getByRole('button', { name: 'Leave organization' }).click();
       const dialog = alice.page.getByRole('dialog');
       await dialog.getByRole('button', { name: 'Leave', exact: true }).click();
       await until('the last-owner message', async () =>
@@ -728,7 +740,7 @@ async function runCombination(dialect: Dialect, pm: Pm, slot: number, registry: 
       await dialog.getByRole('button', { name: 'Cancel' }).click();
 
       await to(bob, '/settings/members');
-      await bob.page.getByRole('button', { name: 'Leave organisation' }).click();
+      await bob.page.getByRole('button', { name: 'Leave organization' }).click();
       await bob.page
         .getByRole('dialog')
         .getByRole('button', { name: 'Leave', exact: true })
@@ -736,7 +748,7 @@ async function runCombination(dialect: Dialect, pm: Pm, slot: number, registry: 
       await bob.page.waitForURL(/\/orgs$/);
       check(await kept(bob.page), 'leaving replaced the document instead of navigating');
       await expectOrg(bob, 'Bob');
-      await bob.page.getByRole('button', { name: /Switch organisation$/ }).click();
+      await bob.page.getByRole('button', { name: /Switch organization$/ }).click();
       await bob.page.getByRole('menu').waitFor({ state: 'visible' });
       const items = await bob.page.getByRole('menuitem').allInnerTexts();
       check(
@@ -758,7 +770,7 @@ async function runCombination(dialect: Dialect, pm: Pm, slot: number, registry: 
         ).body.data.org.id;
       const cookieHeader = async (c: BrowserContext): Promise<string> =>
         (await c.cookies(web)).map(k => `${k.name}=${k.value}`).join('; ');
-      for (const value of [acmeId, 'forged-organisation', 'x'.repeat(120)]) {
+      for (const value of [acmeId, 'forged-organization', 'x'.repeat(120)]) {
         await bob.context.addCookies([{ name: 'stack_org', value, url: web }]);
         await visit(bob, '/orgs');
         await expectOrg(bob, 'Bob');
@@ -768,7 +780,7 @@ async function runCombination(dialect: Dialect, pm: Pm, slot: number, registry: 
         );
         check(
           (await personal()) === bobPersonalId,
-          `the session is not Bob's personal organisation`
+          `the session is not Bob's personal organization`
         );
       }
       await bob.context.clearCookies({ name: 'stack_org' });
@@ -813,7 +825,7 @@ async function runCombination(dialect: Dialect, pm: Pm, slot: number, registry: 
       await visit(bob, '/invites/accept?token=not-a-real-token');
       await heading(bob, 'Invitation not found');
       const unknown = await bob.page.locator('main').innerText();
-      check(!unknown.includes(ACME2), 'an unknown token reveals an organisation name');
+      check(!unknown.includes(ACME2), 'an unknown token reveals an organization name');
       await visit(bob, '/invites/accept');
       await heading(bob, 'Invitation not found');
     });

@@ -63,8 +63,8 @@ describe('authentication', () => {
   });
 });
 
-describe('organisations', () => {
-  test('creates an organisation and makes the caller its owner', async () => {
+describe('organizations', () => {
+  test('creates an organization and makes the caller its owner', async () => {
     const reply = await call('POST', '/orgs', { user: alice, body: { name: 'Acme Inc' } });
     expect(reply.status).toBe(200);
     expect(reply.body).toMatchObject({
@@ -81,7 +81,7 @@ describe('organisations', () => {
     expect(reply.body.details[0]).toMatchObject({ path: 'name' });
   });
 
-  test('lists the personal organisation and created ones, each with the caller role', async () => {
+  test('lists the personal organization and created ones, each with the caller role', async () => {
     const first = await call('GET', '/orgs', { user: alice });
     expect(first.status).toBe(200);
     expect(first.body.data).toHaveLength(1);
@@ -95,12 +95,12 @@ describe('organisations', () => {
     );
   });
 
-  test('the personal organisation is named from the email when the name is missing', async () => {
+  test('the personal organization is named from the email when the name is missing', async () => {
     const reply = await call('GET', '/orgs', { user: carol });
     expect(reply.body.data[0].name).toBe('carol');
   });
 
-  test('a member reads the organisation; a stranger and a missing id get the same 403', async () => {
+  test('a member reads the organization; a stranger and a missing id get the same 403', async () => {
     const org = await seedOrg();
     const ok = await call('GET', `/orgs/${org.id}`, { user: carol });
     expect(ok.body).toMatchObject({ success: true, data: { id: org.id, name: 'Acme' } });
@@ -111,7 +111,7 @@ describe('organisations', () => {
     expect(missing).toEqual(stranger);
   });
 
-  test('current follows the header, else the personal organisation', async () => {
+  test('current follows the header, else the personal organization', async () => {
     const org = await seedOrg();
     const personal = await call('GET', '/current', { user: bob });
     expect(personal.body.data).toMatchObject({ role: 'owner', org: { personal: true } });
@@ -121,8 +121,8 @@ describe('organisations', () => {
   });
 });
 
-describe('which organisation a request is for', () => {
-  test('a header naming an organisation the caller is not in resolves to no tenant', async () => {
+describe('which organization a request is for', () => {
+  test('a header naming an organization the caller is not in resolves to no tenant', async () => {
     const org = await seedOrg();
     const stranger = await call('GET', '/current', { user: dave, org: org.id });
     const missing = await call('GET', '/current', { user: dave, org: 'no-such-org' });
@@ -131,7 +131,7 @@ describe('which organisation a request is for', () => {
     expect(missing).toEqual(stranger);
   });
 
-  test('a header for a foreign organisation does not reveal it on permission routes either', async () => {
+  test('a header for a foreign organization does not reveal it on permission routes either', async () => {
     const org = await seedOrg();
     const real = await call('GET', `/orgs/${org.id}/members`, { user: dave, org: org.id });
     const fake = await call('GET', '/orgs/no-such-org/members', { user: dave, org: 'no-such-org' });
@@ -179,7 +179,7 @@ describe('which organisation a request is for', () => {
 describe('the stack_org cookie', () => {
   const cookie = (id: string) => `stack_org=${encodeURIComponent(id)}`;
 
-  test('chooses the organisation when the caller is a member of it', async () => {
+  test('chooses the organization when the caller is a member of it', async () => {
     const org = await seedOrg();
     const reply = await call('GET', '/current', { user: bob, cookie: cookie(org.id) });
     expect(reply.body.data).toMatchObject({ role: 'admin', org: { id: org.id } });
@@ -191,7 +191,7 @@ describe('the stack_org cookie', () => {
     expect(mixed.body.data.org.id).toBe(org.id);
   });
 
-  test('a path organisation and the header both win over the cookie', async () => {
+  test('a path organization and the header both win over the cookie', async () => {
     const a = await svc.createOrg(testDb, { name: 'Org A', createdBy: 'u-bob' });
     const b = await seedOrg('member');
     const viaHeader = await call('GET', '/current', { user: bob, org: a.id, cookie: cookie(b.id) });
@@ -210,7 +210,7 @@ describe('the stack_org cookie', () => {
     expect(denied.body).toEqual({ success: true, data: null });
   });
 
-  test('a stale or forged cookie falls back to the personal organisation', async () => {
+  test('a stale or forged cookie falls back to the personal organization', async () => {
     const org = await seedOrg();
     const strangers = [
       await call('GET', '/current', { user: dave, cookie: cookie(org.id) }),
@@ -226,7 +226,7 @@ describe('the stack_org cookie', () => {
     expect(new Set(strangers.map(r => r.body.data.org.id)).size).toBe(1);
   });
 
-  test('a member who left sees their personal organisation again', async () => {
+  test('a member who left sees their personal organization again', async () => {
     const org = await seedOrg();
     await call('DELETE', `/orgs/${org.id}/members/u-carol`, { user: carol });
     const reply = await call('GET', '/current', { user: carol, cookie: cookie(org.id) });
@@ -253,7 +253,7 @@ describe('tenant.roleIn', () => {
 });
 
 describe('first request', () => {
-  test('creates the personal organisation exactly once under concurrent first requests', async () => {
+  test('creates the personal organization exactly once under concurrent first requests', async () => {
     const replies = await Promise.all(
       Array.from({ length: 8 }, () => call('GET', '/current', { user: dave }))
     );
@@ -376,7 +376,7 @@ describe('members', () => {
     expect(await svc.getMembership(testDb, org.id, 'u-carol')).toBeNull();
   });
 
-  test('a stranger cannot "leave" an organisation they are not in', async () => {
+  test('a stranger cannot "leave" an organization they are not in', async () => {
     const org = await seedOrg();
     failure(
       await call('DELETE', `/orgs/${org.id}/members/u-dave`, { user: dave }),
@@ -386,8 +386,8 @@ describe('members', () => {
   });
 });
 
-describe('personal organisations', () => {
-  test('the owner cannot leave their personal organisation', async () => {
+describe('personal organizations', () => {
+  test('the owner cannot leave their personal organization', async () => {
     const personal = (await call('GET', '/current', { user: carol })).body.data.org;
     failure(
       await call('DELETE', `/orgs/${personal.id}/members/u-carol`, { user: carol }),
@@ -476,7 +476,7 @@ describe('invites', () => {
     expect(list.body.data.map((i: any) => i.email)).toEqual(['x@example.test']);
     failure(await call('GET', `/orgs/${org.id}/invites`, { user: carol }), 403, 'forbidden');
 
-    // Another organisation's invite id is not found through this organisation's path.
+    // Another organization's invite id is not found through this organization's path.
     const foreign = (await svc.listInvitesForOrg(testDb, other.id))[0];
     failure(
       await call('DELETE', `/orgs/${org.id}/invites/${foreign.id}`, { user: alice }),
@@ -501,7 +501,7 @@ describe('invites', () => {
     return row.token;
   }
 
-  test('accepting joins the organisation with the invited role', async () => {
+  test('accepting joins the organization with the invited role', async () => {
     const org = await seedOrg();
     const made = await invite(alice, org.id, { email: 'dave@example.test', role: 'admin' });
     const token = await tokenOf(made.body.data.id);
@@ -544,7 +544,7 @@ describe('invites', () => {
     );
   });
 
-  test('lookup shows the state, the organisation and the role, and nothing for an unknown token', async () => {
+  test('lookup shows the state, the organization and the role, and nothing for an unknown token', async () => {
     const org = await seedOrg();
     const made = await invite(alice, org.id, { email: 'dave@example.test', role: 'admin' });
     const token = await tokenOf(made.body.data.id);

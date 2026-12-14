@@ -13,6 +13,8 @@ export interface RedisClient {
     options?: { expiration: { type: 'EX'; value: number } }
   ): Promise<unknown>;
   del(key: string): Promise<unknown>;
+  /** Runs a Lua script; needed by `increment` only. */
+  eval?(script: string, options: { keys: string[]; arguments: string[] }): Promise<unknown>;
   quit(): Promise<unknown>;
   /** Closes the socket without waiting; used when connecting failed. */
   destroy?(): void;
@@ -67,6 +69,15 @@ export function createRedisClientFactory(
   };
 }
 
+/**
+ * One script, so the existence check, the add and the expiry cannot be split by another client:
+ * the expiry is set only when this call created the key.
+ */
+export const INCREMENT_SCRIPT = `local created = redis.call('EXISTS', KEYS[1]) == 0
+local value = redis.call('INCRBY', KEYS[1], ARGV[1])
+if created and ARGV[2] ~= '' then redis.call('EXPIRE', KEYS[1], ARGV[2]) end
+return value`;
+
 export interface RedisCacheOptions {
   client: RedisClient;
   /** Default `cache:`. */
@@ -100,6 +111,28 @@ export function createRedisCache(options: RedisCacheOptions): CacheCapability {
 
     async delete(key) {
       await client.del(prefix + key);
+    },
+
+    async increment(key, options) {
+      const by = options?.by ?? 1;
+      if (!Number.isSafeInteger(by)) {
+        throw new RangeError(`${WHO}: increment "by" must be a safe integer`);
+      }
+      const seconds =
+        options?.ttlSeconds === undefined ? '' : String(wholeSeconds(options.ttlSeconds));
+      if (!client.eval) throw new Error(`${WHO}: the Redis client cannot run scripts (no eval)`);
+      try {
+        const value = await client.eval(INCREMENT_SCRIPT, {
+          keys: [prefix + key],
+          arguments: [String(by), seconds],
+        });
+        return Number(value);
+      } catch (error) {
+        if (error instanceof Error && /not an integer or out of range/.test(error.message)) {
+          throw new TypeError(`${WHO}: cannot increment "${key}": the value is not an integer`);
+        }
+        throw error;
+      }
     },
   };
 }

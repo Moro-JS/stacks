@@ -214,18 +214,18 @@ export const browserChecks: BrowserCheck[] = [
         token,
         nav(page).getByRole('link', { name: 'Settings' }),
         '/settings',
-        'Manage your account and your organisation.',
+        'Manage your account and your organization.',
         '/items -> /settings'
       );
       const list = page.getByRole('navigation', { name: 'Settings sections' });
       const personal = list.locator('div', { has: page.locator('h2', { hasText: 'Personal' }) });
       check(
         (await personal.getByRole('link', { name: 'Demo plan' }).count()) > 0,
-        'the "auto" panel is not under Personal for a session with no organisation'
+        'the "auto" panel is not under Personal for a session with no organization'
       );
       check(
-        (await list.locator('h2', { hasText: 'Organisation' }).count()) === 0,
-        'an Organisation group is shown with no organisation'
+        (await list.locator('h2', { hasText: 'Organization' }).count()) === 0,
+        'an Organization group is shown with no organization'
       );
       await follow(
         page,
@@ -268,7 +268,7 @@ export const browserChecks: BrowserCheck[] = [
       await follow(
         page,
         token,
-        page.getByRole('link', { name: 'Go to the centred page' }),
+        page.getByRole('link', { name: 'Go to the centered page' }),
         '/welcome',
         'Welcome to the demo',
         '(app) -> (auth)'
@@ -307,7 +307,7 @@ export const browserChecks: BrowserCheck[] = [
       await follow(
         page,
         token,
-        page.getByRole('link', { name: 'Go to the centred page' }),
+        page.getByRole('link', { name: 'Go to the centered page' }),
         '/welcome',
         'Welcome to the demo',
         'second visit to (auth)'
@@ -343,7 +343,7 @@ export const browserChecks: BrowserCheck[] = [
       await follow(
         page,
         token,
-        page.getByRole('link', { name: 'Go to the centred page' }),
+        page.getByRole('link', { name: 'Go to the centered page' }),
         '/welcome',
         'Welcome to the demo',
         'to /welcome'
@@ -453,7 +453,7 @@ export const browserChecks: BrowserCheck[] = [
       await follow(
         page,
         token,
-        page.getByRole('link', { name: 'Go to the centred page' }),
+        page.getByRole('link', { name: 'Go to the centered page' }),
         '/welcome',
         'Welcome to the demo',
         'to (auth)'
@@ -632,7 +632,7 @@ export const browserChecks: BrowserCheck[] = [
   },
   {
     id: 'b7',
-    name: 'colour scheme (next-themes): system, light, dark; kept in local storage, set before first paint, no hydration warning',
+    name: 'color scheme (next-themes): system, light, dark; kept in local storage, set before first paint, no hydration warning',
     async run(env) {
       const { page } = await signedIn(env, MIA, 'light');
       // Records every change of <html class>, and when the first paint happened, from before the
@@ -650,7 +650,7 @@ export const browserChecks: BrowserCheck[] = [
       const root = () => page.locator('html');
       const isDark = async () =>
         ((await root().getAttribute('class')) ?? '').split(/\s+/).includes('dark');
-      // The pixel the browser paints for the page background (the colour may be written in oklch).
+      // The pixel the browser paints for the page background (the color may be written in oklch).
       const luminance = async () =>
         (await page.evaluate(`(() => {
           const c = document.createElement('canvas'); c.width = c.height = 1;

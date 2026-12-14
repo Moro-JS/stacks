@@ -27,7 +27,7 @@ export function CreateOrgForm() {
     setError(null);
     try {
       const org = await api.createOrg({ body: { name } });
-      // Work in the new organisation straight away.
+      // Work in the new organization straight away.
       chooseOrg(org.id);
       setName('');
       toast.success(t('tenancy.orgs.create.done', { name: org.name }));

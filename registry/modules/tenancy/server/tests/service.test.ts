@@ -417,7 +417,7 @@ describe('updateOrg', () => {
   });
 });
 
-describe('personal organisations', () => {
+describe('personal organizations', () => {
   test('their owner can neither leave nor be demoted', async () => {
     const org = await ensurePersonalOrg(db, { userId: 'u1', name: 'Una' });
     expect(await codeOf(removeMember(db, { orgId: org.id, userId: 'u1' }))).toBe('PERSONAL_ORG');

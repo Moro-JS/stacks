@@ -1,0 +1,22 @@
+{
+  "name": "rate-limit",
+  "version": "1.0.0",
+  "kind": "feature",
+  "title": "Rate limiting",
+  "description": "App-wide request limits counted in the shared cache, so they hold across replicas.",
+  "stacks": "^1.1.0",
+  "requires": ["cache"],
+  "optional": ["identity"],
+  "dependencies": {
+    "contract": {},
+    "server": {},
+    "web": {},
+    "host": {}
+  },
+  "server": {
+    "entry": "./server/index.ts",
+    "runs": ["api"]
+  },
+  "publisher": "morojs",
+  "license": "MIT"
+}

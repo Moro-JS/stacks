@@ -8,8 +8,8 @@
 // real Chromium through the pricing page, the billing settings page and the dashboard card.
 // Two projects per package manager and database, one for each situation the role model has:
 //   solo  no tenancy: a signed-in person holds the role `self` and manages their own billing
-//   org   with a tenant stand-in (`testorg`: a cookie names the organisation and the caller's
-//         role in it): an admin or owner manages the organisation's billing, a member reads
+//   org   with a tenant stand-in (`testorg`: a cookie names the organization and the caller's
+//         role in it): an admin or owner manages the organization's billing, a member reads
 // The project's role map is whatever `gen` collects from the modules' `defaultRoles`.
 // Ports 37100-37149, databases ws_webbilling_*.
 import { execFileSync } from 'node:child_process';
@@ -263,12 +263,12 @@ async function runCombination(
       for (const el of controls) {
         const h = el as HTMLElement;
         if (h.closest('[hidden], [aria-hidden=true]')) continue;
-        const labelled =
+        const labeled =
           h.getAttribute('aria-label') ||
           h.getAttribute('aria-labelledby') ||
           (h as HTMLInputElement).labels?.length ||
           h.textContent?.trim();
-        if (!labelled) bad.push(h.outerHTML.slice(0, 120));
+        if (!labeled) bad.push(h.outerHTML.slice(0, 120));
       }
       return bad;
     });
@@ -485,7 +485,7 @@ async function runCombination(
             same(grants('member'), ['billing:read']),
           `admin or member grants are wrong in roles.gen.ts:\n${gen}`
         );
-        // Granting the platform role `user` would let every member manage the organisation's billing.
+        // Granting the platform role `user` would let every member manage the organization's billing.
         check(grants('user').length === 0, `user is granted ${JSON.stringify(grants('user'))}`);
       });
       p.soft('gen --check', () => {
@@ -552,11 +552,11 @@ async function runCombination(
             `plan cards: ${JSON.stringify(ids)}`
           );
         });
-        await p.softAsync('catalogue content', async () => {
+        await p.softAsync('catalog content', async () => {
           const card = async (id: string) =>
             norm(await page.locator(`li[data-plan=${id}]`).innerText());
           const [free, pro, team] = [await card('free'), await card('pro'), await card('team')];
-          // The expectations come from server/plans.ts, the one place the catalogue is written.
+          // The expectations come from server/plans.ts, the one place the catalog is written.
           check(
             /^Free\b/.test(free) &&
               free.includes('Community support') &&
@@ -635,14 +635,14 @@ async function runCombination(
         await audit(mp, 'dashboard (free)');
         await clickLink(mp, '/settings');
         await p.softAsync('settings list', async () => {
-          // Billing is the organisation's with tenancy and the person's without.
+          // Billing is the organization's with tenancy and the person's without.
           const group = mp
             .getByRole('navigation', { name: 'Settings sections' })
             .locator('div', { has: mp.locator('a[href="/settings/billing"]') })
             .locator('h2');
           const title = await group.first().innerText();
           check(
-            title.toLowerCase() === (mode === 'org' ? 'organisation' : 'personal'),
+            title.toLowerCase() === (mode === 'org' ? 'organization' : 'personal'),
             `Billing is listed under "${title}"`
           );
         });
@@ -834,7 +834,7 @@ async function runCombination(
           const sub = (await call(manager, 'GET', '/subscription')).body.data;
           check(
             sub.cancelAtPeriodEnd === false,
-            'the subscription was cancelled by dismissing the dialog'
+            'the subscription was canceled by dismissing the dialog'
           );
         });
         await mp.keyboard.press('Enter');
@@ -843,7 +843,7 @@ async function runCombination(
         await dialog.waitFor({ state: 'hidden' });
         await p.softAsync('keep my plan', async () => {
           const sub = (await call(manager, 'GET', '/subscription')).body.data;
-          check(sub.cancelAtPeriodEnd === false, '"Keep my plan" cancelled the subscription');
+          check(sub.cancelAtPeriodEnd === false, '"Keep my plan" canceled the subscription');
         });
         await trigger.click();
         const confirm = dialog.getByRole('button', { name: 'Yes, cancel at period end' });
@@ -1050,7 +1050,7 @@ async function runCombination(
 
         // The rest cannot happen in mock mode, so the answer is stubbed at the network and the
         // real button is clicked: this proves the page's mapping of each code.
-        //   unknown_plan   the page only offers plans the catalogue lists
+        //   unknown_plan   the page only offers plans the catalog lists
         //   not_available  the portal button is drawn only when a provider has a portal
         //   no_customer    the same
         //   plan_required  billing's own routes never ask for a feature, only other modules do
@@ -1165,7 +1165,7 @@ async function runCombination(
     await step(
       '9',
       mode === 'org'
-        ? 'organisation roles: owner manages, member only reads, a role without billing sees nothing'
+        ? 'organization roles: owner manages, member only reads, a role without billing sees nothing'
         : 'no tenancy: the person manages their own billing through self; others and anonymous see none of it',
       async () => {
         expectRefusals = true;
@@ -1239,7 +1239,7 @@ async function runCombination(
             await goto(op, '/settings/billing');
             check(
               (await currentPlan(op).innerText()) === 'Team',
-              'the owner does not see the organisation plan'
+              'the owner does not see the organization plan'
             );
             check(
               (await op.getByRole('button', { name: 'Cancel subscription' }).count()) === 1 &&
@@ -1271,9 +1271,9 @@ async function runCombination(
             check(r.status === 403, `a role without billing read the subscription: ${r.status}`);
             await none.close();
           });
-          await p.softAsync('no organisation', async () => {
+          await p.softAsync('no organization', async () => {
             const r = await call(persona('u-biller', 'admin', null), 'GET', '/subscription');
-            check(r.status === 403, `a request for no organisation billed someone: ${r.status}`);
+            check(r.status === 403, `a request for no organization billed someone: ${r.status}`);
           });
           await ctx.close();
         } else {

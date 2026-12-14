@@ -1,4 +1,4 @@
-// Behaviour every pub/sub provider shares, run against the fake and the live server alike.
+// Behavior every pub/sub provider shares, run against the fake and the live server alike.
 import { describe, expect, test } from 'vitest';
 import type { PubSubCapability } from '@morojs/stacks/kit';
 

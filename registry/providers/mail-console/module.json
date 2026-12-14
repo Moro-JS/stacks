@@ -1,8 +1,9 @@
 {
   "name": "mail-console",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "kind": "provider",
   "slot": "mailer",
+  "title": "Email: print to terminal",
   "description": "Prints each message to the log instead of sending it. For development.",
   "stacks": "^1.0.0",
   "provides": ["mailer"],

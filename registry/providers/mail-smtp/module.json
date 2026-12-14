@@ -1,8 +1,9 @@
 {
   "name": "mail-smtp",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "kind": "provider",
   "slot": "mailer",
+  "title": "Email: SMTP",
   "description": "Sends mail through any SMTP server with nodemailer.",
   "stacks": "^1.0.0",
   "provides": ["mailer"],

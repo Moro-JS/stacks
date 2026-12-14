@@ -7,6 +7,8 @@ import type {
   StatusResult,
 } from './commands.js';
 import type { CreateResult } from './create.js';
+import { skippedNotice } from './registry/source.js';
+import { kitVersion } from './resolve.js';
 import type { DoctorResult } from './doctor.js';
 import type { MigrateResult } from './migrate.js';
 import type { PackCheck, PackResult } from './pack/index.js';
@@ -134,18 +136,51 @@ export function reportMigrate(r: MigrateResult, check: boolean): string[] {
   ];
 }
 
+const LIST_WIDTH = 100;
+
+/** Greedy word wrap; a word longer than the width stays whole. */
+function wrap(text: string, width: number): string[] {
+  const lines: string[] = [];
+  let line = '';
+  for (const word of text.split(/\s+/).filter(Boolean)) {
+    if (line !== '' && line.length + 1 + word.length > width) {
+      lines.push(line);
+      line = word;
+    } else line = line === '' ? word : `${line} ${word}`;
+  }
+  if (line !== '') lines.push(line);
+  return lines;
+}
+
+/**
+ * One entry per item over two lines, readable at 100 columns: the name, the plain title, the
+ * kind and the version on the first; the description, wrapped, under it.
+ */
 export function reportList(r: ListResult): string[] {
   const lines: string[] = [];
+  const indent = 12;
+  const describe = (text: string) => {
+    for (const l of wrap(text, LIST_WIDTH - indent)) lines.push(`${' '.repeat(indent)}${l}`);
+  };
   for (const reg of r.registries) {
     lines.push(`Registry ${reg.name} (${reg.location})`, '', '  Modules:');
     for (const m of reg.modules) {
-      const mark = m.installed ? `* ${m.installedVersion}` : '  ';
+      const mark = m.installed ? `* ${m.installedVersion}` : '';
       lines.push(
-        `  ${mark.padEnd(10)}${m.name.padEnd(18)}${m.kind.padEnd(9)}${m.latest.padEnd(8)}${m.description}`
+        `  ${mark.padEnd(10)}${m.name.padEnd(16)}${(m.title ?? '').padEnd(28)}${m.kind.padEnd(10)}${m.installable ?? m.latest}`.trimEnd()
       );
+      describe(m.description);
+      if (m.newer) {
+        lines.push(
+          `${' '.repeat(indent)}! ${m.newer.version} needs @morojs/stacks ${m.newer.range}; this kit installs ${m.installable ?? m.latest}`
+        );
+      }
     }
     lines.push('', '  Stacks:');
-    for (const st of reg.stacks) lines.push(`    ${st.name.padEnd(18)}${st.description}`);
+    for (const st of reg.stacks) {
+      lines.push(`    ${st.name.padEnd(14)}${st.title ?? ''}`.trimEnd());
+      describe(st.description);
+    }
     if (reg.stacks.length === 0) lines.push('    (none)');
     lines.push('', '  * installed in this project');
   }
@@ -210,9 +245,13 @@ const PLAN_LABEL: Record<FileAction, string> = {
 };
 
 export function reportUpdate(r: UpdateResult, s: Style): string[] {
-  if (r.upToDate) return [`${r.module} is already at ${r.to}.`];
+  const notice = r.skipped
+    ? [`  note: ${skippedNotice(r.module, r.to, r.skipped, kitVersion())}`]
+    : [];
+  if (r.upToDate) return [`${r.module} is already at ${r.to}.`, ...notice];
   const lines = [
     `${r.dryRun ? 'Plan to update' : s.green('Updated')} ${r.module} ${r.from} -> ${r.to}`,
+    ...notice,
     '',
   ];
   for (const f of r.files) {
@@ -249,7 +288,7 @@ export function reportUpdateList(list: UpdateListEntry[], s: Style): string[] {
           : m.updatable
             ? s.green(m.latest ?? '')
             : `${m.latest} (up to date)`
-      }`
+      }${m.newer ? s.dim(`  ${m.newer.version} needs @morojs/stacks ${m.newer.range}`) : ''}`
   );
   return [`${'module'.padEnd(18)}${'installed'.padEnd(10)}latest`, ...lines];
 }

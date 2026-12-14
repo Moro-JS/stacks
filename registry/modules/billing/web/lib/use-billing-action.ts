@@ -8,7 +8,7 @@ import { contract } from '@modules/billing-contract';
 
 export const billingApi = createClient({ billing: contract }, { baseUrl: '/api' }).billing;
 
-// Codes whose message lives in the catalogue as `billing.error.<code>`.
+// Codes whose message lives in the catalog as `billing.error.<code>`.
 const KNOWN = new Set([
   'already_subscribed',
   'already_canceling',

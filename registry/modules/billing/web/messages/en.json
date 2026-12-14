@@ -5,7 +5,7 @@
   "billing.mock.notice.title": "No payment is taken",
   "billing.mock.notice": "Billing runs in test mode: plans change immediately, no card is charged and invoices are only records.",
   "billing.checkout.success": "Thanks. Your payment went through and your plan updates as soon as it is confirmed.",
-  "billing.checkout.cancelled": "Checkout was cancelled. Nothing was charged and your plan is unchanged.",
+  "billing.checkout.cancelled": "Checkout was canceled. Nothing was charged and your plan is unchanged.",
 
   "billing.plan.free": "Free",
   "billing.plan.pro": "Pro",

@@ -67,9 +67,10 @@ export default async function BillingSettingsPage({
             {t('billing.mock.notice')}
           </Notice>
         ) : null}
-        {checkout === 'success' || checkout === 'cancelled' ? (
+        {/* `cancelled` is what a checkout started by billing 1.0 sends back; it keeps working. */}
+        {checkout === 'success' || checkout === 'canceled' || checkout === 'cancelled' ? (
           <Notice variant={checkout === 'success' ? 'success' : 'info'}>
-            {t(`billing.checkout.${checkout}`)}
+            {t(checkout === 'success' ? 'billing.checkout.success' : 'billing.checkout.cancelled')}
           </Notice>
         ) : null}
 
@@ -136,7 +137,7 @@ export default async function BillingSettingsPage({
           <ul className="grid gap-4 md:grid-cols-3">
             {plans.map(plan => {
               const isCurrent = plan.id === currentId;
-              // The free plan is what remains after cancelling, so it has no button of its own.
+              // The free plan is what remains after canceling, so it has no button of its own.
               const action =
                 canManage && !isCurrent && plan.priceCents > 0 ? (
                   <PlanButton

@@ -45,7 +45,7 @@ export interface LockFile {
 export interface PayloadFile {
   /** Relative to the module folder, with forward slashes. */
   path: string;
-  /** `sha256-<base64>` of the LF-normalised content. */
+  /** `sha256-<base64>` of the LF-normalized content. */
   sha256: string;
   content: string;
 }
@@ -81,9 +81,12 @@ export interface RegistryIndexModule {
   name: string;
   kind: 'feature' | 'provider';
   slot?: string;
+  title?: string;
   description: string;
   latest: string;
   versions: string[];
+  /** Per version, the kit range it needs. Absent in registries built before 1.1.0. */
+  kitRanges?: Record<string, string>;
   provides: string[];
   requires: string[];
   databases: string[];
@@ -92,6 +95,7 @@ export interface RegistryIndexModule {
 
 export interface RegistryStack {
   name: string;
+  title?: string;
   description: string;
   providers: Record<string, string>;
   modules: string[];
@@ -100,7 +104,7 @@ export interface RegistryStack {
 export interface RegistryIndex {
   registryVersion: 1;
   modules: RegistryIndexModule[];
-  stacks: { name: string; description: string }[];
+  stacks: { name: string; title?: string; description: string }[];
 }
 
 /** Files that are derived and therefore never part of a payload or the lockfile. */

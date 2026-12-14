@@ -98,7 +98,7 @@ SQLite cannot add a constraint to an existing table, so adding a column with a l
 The same module source runs on it. Two things differ underneath, and neither is visible to module code:
 
 - There are no row locks. `.for('update')` compiles and is correct, because every transaction takes the database's write lock when it begins, so a "lock then decide" sequence cannot be overtaken.
-- A second writer waits for the first. If it waits too long it fails with an error that `isDeadlock` recognises, so `retryTransaction` handles it.
+- A second writer waits for the first. If it waits too long it fails with an error that `isDeadlock` recognizes, so `retryTransaction` handles it.
 
 A project on SQLite cannot run more than one replica, and its api and worker cannot be separate pods, so the Kubernetes chart is not generated for it.
 
@@ -119,7 +119,7 @@ Constraint names are generated as `<table>_<columns>_uq`, `_idx` and `_fk`, shor
 
 Conventions a module must follow, because no database setting makes them portable:
 
-- **Case:** `t.string` compares case-insensitively on MySQL by default and case-sensitively on Postgres. Normalise before storing (lower-case emails and slugs) and never rely on either behaviour. Use `t.token` for anything compared exactly.
+- **Case:** `t.string` compares case-insensitively on MySQL by default and case-sensitively on Postgres. Normalise before storing (lower-case emails and slugs) and never rely on either behavior. Use `t.token` for anything compared exactly.
 - **Ids:** the app generates them (`newId()` from the kit). No serial or auto-increment columns.
 - **Time:** timestamps are JavaScript `Date` values in UTC. `createdAt` and `updatedAt` are set by the app, not by a database default.
 - **JSON:** columns are typed `unknown`. Parse them with a zod schema from the module's contract.
@@ -173,7 +173,7 @@ Not portable, so not used directly: `.returning()`, `onConflictDoUpdate`, `onDup
 | `insertIfAbsent(db, table, values)` | inserts unless a unique key already exists; returns whether it inserted |
 | `affectedRows(result)` | number of rows an update or delete matched |
 | `isUniqueViolation(error)` | true when a write failed on a unique key |
-| `isDeadlock(error)` | true when the database aborted the transaction to break a deadlock or a serialisation conflict |
+| `isDeadlock(error)` | true when the database aborted the transaction to break a deadlock or a serialization conflict |
 | `retryTransaction(db, fn, options?)` | runs a transaction and runs it again, from the start, when it deadlocks |
 | `ping(db)` | a trivial query; rejects when the database is unreachable |
 | `dbNow` | the database's current time in UTC, for use in conditions and assignments, so nothing depends on a pod's clock |
@@ -185,7 +185,7 @@ Every helper accepts a database or a transaction (`DbOrTx`), except `retryTransa
 
 The package also exports `migrate({ url, migrationsFolder })`, which applies the migration history, and it tells the kit the project's database types, so `ctx.db` is typed in every module without a cast.
 
-Behaviour a module author must know:
+Behavior a module author must know:
 
 - **`upsert` on MySQL** cannot name the key it conflicts on, so `target` is ignored there and any unique key triggers the update. Write upserts so that only one unique key can collide.
 - **`upsert` sets `updatedAt`** itself. Drizzle does not run its on-update hook for conflict updates.

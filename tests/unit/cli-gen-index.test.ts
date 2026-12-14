@@ -49,6 +49,10 @@ describe.each([
     const api = JSON.parse(await readFile(join(p.root, 'apps/api/package.json'), 'utf8'));
     for (const name of api.stacks.managed) expect(api.dependencies[name]).toBeDefined();
 
+    // stack.config.ts is the app's, like roles.ts: gen never writes it, even when it is missing.
+    expect(first.written).not.toContain('apps/api/src/stack.config.ts');
+    expect(existsSync(join(p.root, 'apps/api/src/stack.config.ts'))).toBe(false);
+
     const second = await gen(p);
     expect(second.written).toEqual([]);
     expect(second.deleted).toEqual([]);

@@ -1,0 +1,25 @@
+{
+  "name": "tracing",
+  "version": "1.0.0",
+  "kind": "feature",
+  "title": "Tracing (OpenTelemetry)",
+  "description": "OpenTelemetry server spans for every API request, sent wherever your SDK exports them.",
+  "stacks": "^1.1.0",
+  "optional": ["identity", "tenant"],
+  "dependencies": {
+    "contract": {},
+    "server": {
+      "@opentelemetry/api": "^1.9.0"
+    },
+    "web": {},
+    "host": {
+      "@opentelemetry/api": "^1.9.0"
+    }
+  },
+  "server": {
+    "entry": "./server/index.ts",
+    "runs": ["api"]
+  },
+  "publisher": "morojs",
+  "license": "MIT"
+}

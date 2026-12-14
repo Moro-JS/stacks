@@ -1,5 +1,5 @@
 // The jobs table holds every tenant's jobs, so reading it is a platform-wide power: only the
-// platform role can grant it, never an organisation role, not even one that holds '*'.
+// platform role can grant it, never an organization role, not even one that holds '*'.
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import type { Stack } from '@morojs/stacks/kit';
 import { jobs } from '@stack/db/schema/queue-db';
@@ -49,7 +49,7 @@ const routes: [string, string][] = [
 
 describe('with tenancy installed', () => {
   test.each(routes)(
-    '%s %s is refused to an organisation owner whose platform role is user',
+    '%s %s is refused to an organization owner whose platform role is user',
     async (method, path) => {
       const id = await seed({ status: 'failed', finishedAt: new Date() });
       const reply = await call(PORT, method, path.replace('{id}', id), { as: orgOwner });
@@ -58,7 +58,7 @@ describe('with tenancy installed', () => {
     }
   );
 
-  test('the organisation owner does not hold jobs:read in the session', async () => {
+  test('the organization owner does not hold jobs:read in the session', async () => {
     const reply = await session(PORT, orgOwner);
     expect(reply.body.data.org).toEqual({ id: 'org-1', role: 'owner' });
     expect(reply.body.data.permissions).not.toContain('jobs:read');
@@ -66,7 +66,7 @@ describe('with tenancy installed', () => {
     expect(reply.body.data.permissions).not.toContain('*');
   });
 
-  test('a platform operator is allowed while a plain member of an organisation', async () => {
+  test('a platform operator is allowed while a plain member of an organization', async () => {
     const id = await seed({ status: 'failed', finishedAt: new Date() });
     for (const [method, path] of routes) {
       const reply = await call(PORT, method, path.replace('{id}', id), { as: orgMember });
@@ -80,7 +80,7 @@ describe('with tenancy installed', () => {
 
 describe('without tenancy', () => {
   test('the platform role alone decides', async () => {
-    // A stray organisation header means nothing when no module reads it.
+    // A stray organization header means nothing when no module reads it.
     const owner = { ...plainUser, orgRole: 'owner' };
     expect((await call(NO_TENANCY_PORT, 'GET', '/jobs', { as: owner })).status).toBe(403);
     expect((await call(NO_TENANCY_PORT, 'GET', '/jobs', { as: operator })).status).toBe(200);

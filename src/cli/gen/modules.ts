@@ -1,4 +1,4 @@
-import type { Project } from '../types.js';
+import type { InstalledModule, Project } from '../types.js';
 import { GENERATED_HEADER, identFor, packageName, partExists } from './shared.js';
 
 /** Typed so an empty list is not `never[]`. */
@@ -24,12 +24,7 @@ export function genModuleLists(project: Project): Record<string, string> {
   ].sort();
 
   return {
-    'apps/api/src/modules.gen.ts': listFile(
-      "import type { ModuleDefinition } from '@morojs/stacks/kit';",
-      'ModuleDefinition',
-      server.map(m => `import ${identFor(m.name)} from '${packageName(m.name, 'server')}';`),
-      server.map(m => identFor(m.name))
-    ),
+    'apps/api/src/modules.gen.ts': apiModulesFile(server),
     'apps/web/src/modules.gen.ts': listFile(
       "import type { WebModule } from '@morojs/stacks/web';",
       'WebModule',
@@ -54,5 +49,29 @@ function contractsFile(project: Project): string {
   return (
     `${GENERATED_HEADER}\n\n${imports.length ? `${imports.join('\n')}\n\n` : ''}` +
     `export const contracts = ${body} as const;\n`
+  );
+}
+
+/**
+ * The server module list plus `ModuleOptions`: each installed module's name mapped to the input
+ * type of its options schema (`never` for a module without options, which `defineStackConfig`
+ * leaves out), so `stack.config.ts` is type-checked against the installed modules.
+ */
+function apiModulesFile(server: InstalledModule[]): string {
+  const idents = server.map(m => identFor(m.name));
+  const imports = server.map(
+    m => `import ${identFor(m.name)} from '${packageName(m.name, 'server')}';`
+  );
+  const typeImport = `import type { ModuleDefinition${server.length ? ', OptionsOf' : ''} } from '@morojs/stacks/kit';`;
+  const members = server.map(
+    m =>
+      `  ${/^[a-z][a-z0-9]*$/.test(m.name) ? m.name : JSON.stringify(m.name)}: OptionsOf<typeof ${identFor(m.name)}>;`
+  );
+  const list = idents.length ? `[\n${idents.map(n => `  ${n},`).join('\n')}\n]` : '[]';
+  return (
+    `${GENERATED_HEADER}\n\n${[typeImport, ...imports].join('\n')}\n\n` +
+    `export const modules: ModuleDefinition[] = ${list};\n\n` +
+    `/** What each installed module accepts under \`config.modules\`; see stack.config.ts. */\n` +
+    `export type ModuleOptions = ${members.length ? `{\n${members.join('\n')}\n}` : '{}'};\n`
   );
 }

@@ -135,7 +135,7 @@ describe('resolveLocale', () => {
     expect(resolveLocale({ cookie: 'xx', acceptLanguage: 'fr;q=0.8', supported })).toBe('fr');
   });
 
-  test('Accept-Language honours q values and order', () => {
+  test('Accept-Language honors q values and order', () => {
     expect(resolveLocale({ acceptLanguage: 'de, fr;q=0.5, en;q=0.9', supported })).toBe('en');
     expect(resolveLocale({ acceptLanguage: 'fr, en', supported })).toBe('fr');
     expect(resolveLocale({ acceptLanguage: 'fr;q=0, en;q=0.1', supported })).toBe('en');

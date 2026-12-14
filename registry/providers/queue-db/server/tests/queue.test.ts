@@ -498,7 +498,7 @@ describe('purge', () => {
     expect(await queue.purge()).toBe(0);
   });
 
-  test('loops over batches until nothing is left, and honours custom ages', async () => {
+  test('loops over batches until nothing is left, and honors custom ages', async () => {
     for (let i = 0; i < 7; i++) await insert('done', hours(3));
     await insert('done', hours(0.01));
     const queue = makeQueue();

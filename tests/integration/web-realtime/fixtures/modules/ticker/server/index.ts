@@ -16,7 +16,7 @@ export default defineModule({
     // Open to every signed-in user, which is all a socket can be.
     realtime.defineRoom('ticker', (_who, room) => room === 'ticker:all');
 
-    // Public so the proof can publish without a session; a real module would authorise.
+    // Public so the proof can publish without a session; a real module would authorize.
     ctx.route({
       method: 'POST',
       path: '/publish',

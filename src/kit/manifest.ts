@@ -13,39 +13,48 @@ const permissionName = z
   .regex(/^[a-z][a-z0-9-]*:[a-z][a-z0-9-]*$/, 'must look like "<resource>:<action>"');
 const npmDeps = z.record(z.string(), z.string());
 
-const envEntry = z
-  .object({
+// The kit itself serves /api/stack/* and /api/health*, so a module cannot own those prefixes.
+const RESERVED_MODULE_NAMES: readonly string[] = ['stack', 'health', 'api'];
+
+// The manifest has two readings of one shape. Authoring (`pack`, `registry build`) is strict, so
+// a mistyped key is caught where it is written. Everything that only consumes a manifest (the
+// kit at boot, the CLI reading a registry payload or an installed module) is tolerant: a key a
+// newer kit added is kept as it is and ignored, so a newer registry never breaks this one.
+export type WebLayout = 'app' | 'auth' | 'bare';
+
+// The one place the two readings differ: nested objects and the manifest itself are either
+// strict (unknown keys are errors) or loose (unknown keys are kept and ignored).
+function shapeFor(strict: boolean) {
+  const obj = <T extends z.ZodRawShape>(fields: T) =>
+    strict ? z.object(fields).strict() : z.looseObject(fields);
+  const envEntry = obj({
     default: z.string().optional(),
     description: z.string().optional(),
     secret: z.boolean().optional(),
     generate: z.boolean().optional(),
     required: z.boolean().optional(),
-  })
-  .strict();
+  });
 
-const service = z
-  .object({
+  const service = obj({
     image: z.string().min(1),
     port: z.number().int().positive(),
     env: z.record(z.string(), z.string()).optional(),
     healthcheck: z.string().optional(),
     // The env var the connection string is published under, mapped to its template.
     publishes: z.record(z.string(), z.string()).optional(),
-  })
-  .strict();
+  });
 
-export type WebLayout = 'app' | 'auth' | 'bare';
+  // Page files and the register file live under the module's own web/ folder.
+  const webFile = z
+    .string()
+    .regex(/^\.\/web\/.+/, 'must be a relative path starting with "./web/"');
 
-// Page files and the register file live under the module's own web/ folder.
-const webFile = z.string().regex(/^\.\/web\/.+/, 'must be a relative path starting with "./web/"');
+  const webRoute = z.union([
+    webFile,
+    obj({ page: webFile, layout: z.enum(['app', 'auth', 'bare']).optional() }),
+  ]);
 
-const webRoute = z.union([
-  webFile,
-  z.object({ page: webFile, layout: z.enum(['app', 'auth', 'bare']).optional() }).strict(),
-]);
-
-const webTarget = z
-  .object({
+  const webTarget = obj({
     register: webFile.optional(),
     routes: z
       .record(z.string(), webRoute)
@@ -61,14 +70,9 @@ const webTarget = z
         }
       })
       .optional(),
-  })
-  .strict();
+  });
 
-// The kit itself serves /api/stack/* and /api/health*, so a module cannot own those prefixes.
-const RESERVED_MODULE_NAMES: readonly string[] = ['stack', 'health', 'api'];
-
-export const manifestSchema = z
-  .object({
+  return {
     $schema: z.string().optional(),
     name: z
       .string()
@@ -81,6 +85,13 @@ export const manifestSchema = z
       .regex(/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$/, 'must be a semver version'),
     kind: z.enum(['feature', 'provider']),
     slot: capabilityName.optional(),
+    // A plain-language name for people; `name` stays the id. Required to publish (see `pack`).
+    title: z
+      .string()
+      .min(1)
+      .max(40, 'must be at most 40 characters')
+      .regex(/^[^\r\n]+$/, 'must be one line')
+      .optional(),
     description: z.string().min(1),
     stacks: z.string().min(1),
     provides: z.array(capabilityName).default([]),
@@ -91,7 +102,7 @@ export const manifestSchema = z
       .record(z.string().regex(/^[A-Z][A-Z0-9_]*$/, 'env keys are UPPER_SNAKE_CASE'), envEntry)
       .default({}),
     permissions: z.array(permissionName).default([]),
-    // Permissions that only a platform role can grant; an organisation role never reaches them.
+    // Permissions that only a platform role can grant; an organization role never reaches them.
     platformPermissions: z.array(permissionName).default([]),
     // Starting grants for this module's permissions; the project's role map still owns the result.
     defaultRoles: z
@@ -100,32 +111,33 @@ export const manifestSchema = z
         z.array(z.string())
       )
       .optional(),
-    dependencies: z
-      .object({
-        contract: npmDeps.optional(),
-        server: npmDeps.optional(),
-        web: npmDeps.optional(),
-        host: npmDeps.optional(),
-      })
-      .strict()
-      .optional(),
-    server: z
-      .object({
-        entry: z.string().optional(),
-        tables: z.string().optional(),
-        runs: z.array(processName).min(1).default(['api', 'worker', 'realtime']),
-      })
-      .strict()
-      .default({ runs: ['api', 'worker', 'realtime'] }),
+    dependencies: obj({
+      contract: npmDeps.optional(),
+      server: npmDeps.optional(),
+      web: npmDeps.optional(),
+      host: npmDeps.optional(),
+    }).optional(),
+    server: obj({
+      entry: z.string().optional(),
+      tables: z.string().optional(),
+      runs: z.array(processName).min(1).default(['api', 'worker', 'realtime']),
+    }).default({ runs: ['api', 'worker', 'realtime'] }),
     web: z.record(z.string(), webTarget).optional(),
     services: z.record(z.string(), service).optional(),
     publisher: z.string().min(1),
     license: z.string().min(1),
-  })
-  .strict()
-  .superRefine((m, ctx) => {
-    for (const p of crossFieldProblems(m)) ctx.addIssue({ code: 'custom', ...p });
-  });
+  };
+}
+
+const crossFields = (m: Record<string, unknown>, ctx: z.RefinementCtx) => {
+  for (const p of crossFieldProblems(m)) ctx.addIssue({ code: 'custom', ...p });
+};
+
+/** The strict reading: unknown keys are errors. Used by `pack` and `registry build`. */
+export const manifestSchema = z.object(shapeFor(true)).strict().superRefine(crossFields);
+
+/** The tolerant reading: unknown keys are kept and ignored; known keys are still validated. */
+export const tolerantManifestSchema = z.looseObject(shapeFor(false)).superRefine(crossFields);
 
 interface Problem {
   path: (string | number)[];
@@ -193,7 +205,7 @@ function crossFieldProblems(m: Record<string, unknown>): Problem[] {
     if (inPlatform.includes(n)) {
       out.push({
         path: ['platformPermissions'],
-        message: `"${n}" is also listed in permissions; a permission is either per organisation or platform-wide`,
+        message: `"${n}" is also listed in permissions; a permission is either per organization or platform-wide`,
       });
     }
   }
@@ -214,10 +226,13 @@ function crossFieldProblems(m: Record<string, unknown>): Problem[] {
 
 export type Manifest = z.infer<typeof manifestSchema>;
 
-/** Validates a `module.json` value. Throws one error listing every problem. */
-export function parseManifest(value: unknown): Manifest {
-  const result = manifestSchema.safeParse(value);
-  if (result.success) return result.data;
+/**
+ * Validates a `module.json` value. Throws one error listing every problem. Unknown keys are
+ * ignored unless `strict` is set, which authoring tools use to catch typos.
+ */
+export function parseManifest(value: unknown, options: { strict?: boolean } = {}): Manifest {
+  const result = (options.strict ? manifestSchema : tolerantManifestSchema).safeParse(value);
+  if (result.success) return result.data as Manifest;
   const name =
     value && typeof value === 'object' && typeof (value as any).name === 'string'
       ? ` "${(value as any).name}"`

@@ -58,7 +58,7 @@ ctx.on('tenancy.org.created', async (event) => { … });
 - Event payloads are validated against the zod schema in the emitting module's contract, at emit time.
 - Subscribers must be idempotent. The delivery id is stable across retries and can be used as an idempotency key.
 
-An event emitted outside the caller's transaction can be lost if the process dies between the write and the emit. Where a module cannot share the transaction (auth, because Better Auth writes users itself), the subscriber's work must also be reachable another way. The first case: tenancy creates a personal organisation on `auth.user.created`, and also on a user's first authenticated request if none exists.
+An event emitted outside the caller's transaction can be lost if the process dies between the write and the emit. Where a module cannot share the transaction (auth, because Better Auth writes users itself), the subscriber's work must also be reachable another way. The first case: tenancy creates a personal organization on `auth.user.created`, and also on a user's first authenticated request if none exists.
 
 ## Schedules
 

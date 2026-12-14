@@ -1,8 +1,9 @@
 {
   "name": "db-sqlite",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "kind": "provider",
   "slot": "db",
+  "title": "SQLite",
   "description": "SQLite in a local file, through Drizzle and libSQL. Single replica only.",
   "stacks": "^1.0.0",
   "provides": ["db"],

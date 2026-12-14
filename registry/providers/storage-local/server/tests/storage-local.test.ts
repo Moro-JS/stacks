@@ -100,6 +100,23 @@ describe('storage-local capability', () => {
     expect(await s.get('sneaky')).toBeNull();
   });
 
+  test('delete removes the object and its metadata, and deleting what is not there succeeds', async () => {
+    const { capability: s } = fresh('delete');
+    await s.put('up/gone.txt', bytes('bye'), { contentType: 'text/plain' });
+    expect(text(await s.get('up/gone.txt'))).toBe('bye');
+    await s.delete!('up/gone.txt');
+    expect(await s.get('up/gone.txt')).toBeNull();
+    // Nothing is left on disk for the key: neither the bytes nor the stored type.
+    const left = (await readdir(join(dir, 'delete'), { recursive: true })).filter(f =>
+      f.endsWith('gone.txt')
+    );
+    expect(left).toEqual([]);
+    await s.delete!('up/gone.txt');
+    await s.delete!('never/existed');
+    // A key that could escape the folder is refused, as for every other operation.
+    await expect(s.delete!('../x')).rejects.toThrow();
+  });
+
   test('signedUrl validates its expiry and builds an absolute URL from APP_URL', async () => {
     const { capability: s } = fresh('url');
     const url = new URL(await s.signedUrl('a b/ü.png', 60));
@@ -142,7 +159,9 @@ describe('storage-local through a real stack', () => {
 
   test('a signed URL downloads the raw bytes with the stored type and safe headers', async () => {
     const storage = await boot();
-    await storage.put('pics/a.png', new Uint8Array([137, 80, 78, 71]), { contentType: 'image/png' });
+    await storage.put('pics/a.png', new Uint8Array([137, 80, 78, 71]), {
+      contentType: 'image/png',
+    });
     const res = await fetch(await storage.signedUrl('pics/a.png', 60));
     expect(res.status).toBe(200);
     expect(res.headers.get('content-type')).toBe('image/png');
@@ -150,6 +169,45 @@ describe('storage-local through a real stack', () => {
     expect(res.headers.get('content-disposition')).toMatch(/^inline/);
     expect(res.headers.get('content-security-policy')).toBeNull();
     expect([...new Uint8Array(await res.arrayBuffer())]).toEqual([137, 80, 78, 71]);
+  });
+
+  test('a link with a download name is an attachment under that name, whatever the type', async () => {
+    const storage = await boot();
+    await storage.put('k/3f9a.png', new Uint8Array([137, 80]), { contentType: 'image/png' });
+    const res = await fetch(
+      await storage.signedUrl('k/3f9a.png', 60, { downloadName: 'Résumé "final".png' })
+    );
+    expect(res.status).toBe(200);
+    const header = res.headers.get('content-disposition')!;
+    expect(header).toBe(
+      `attachment; filename="R_sum_ _final_.png"; filename*=UTF-8''R%C3%A9sum%C3%A9%20_final_.png`
+    );
+    expect(res.headers.get('content-type')).toBe('image/png');
+  });
+
+  test('a download name cannot carry line breaks or be changed after signing', async () => {
+    const storage = await boot();
+    await storage.put('k/x.bin', bytes('x'));
+    const url = new URL(
+      await storage.signedUrl('k/x.bin', 60, { downloadName: 'a\r\nSet-Cookie: x=1.txt' })
+    );
+    const res = await fetch(url);
+    expect(res.status).toBe(200);
+    const header = res.headers.get('content-disposition')!;
+    expect(header).not.toMatch(/[\r\n]/);
+    expect(header).toContain('filename="a__Set-Cookie: x=1.txt"');
+    expect(res.headers.get('set-cookie')).toBeNull();
+    url.searchParams.set('name', 'other.txt');
+    expect((await fetch(url)).status).toBe(404);
+    url.searchParams.delete('name');
+    expect((await fetch(url)).status).toBe(404);
+  });
+
+  test('a link without a name still verifies the way 1.0 links did, and names the file by its key', async () => {
+    const storage = await boot();
+    await storage.put('k/plain.bin', bytes('x'));
+    const res = await fetch(await storage.signedUrl('k/plain.bin', 60));
+    expect(res.headers.get('content-disposition')).toContain('filename="plain.bin"');
   });
 
   test('HTML and SVG are served as attachments, never inline', async () => {

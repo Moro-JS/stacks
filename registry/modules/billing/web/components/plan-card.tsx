@@ -13,9 +13,9 @@ import type { Plan } from '@modules/billing-contract';
 import { formatMoney, formatNumber } from '../lib/format';
 
 /**
- * One plan of the catalogue: name, price, features and limits. The words for a feature and a
- * limit are message keys derived from the ids the catalogue sends (`billing.feature.<id>`,
- * `billing.limit.<name>`), so selling something else means editing the catalogue and the text.
+ * One plan of the catalog: name, price, features and limits. The words for a feature and a
+ * limit are message keys derived from the ids the catalog sends (`billing.feature.<id>`,
+ * `billing.limit.<name>`), so selling something else means editing the catalog and the text.
  */
 export async function PlanCard({
   plan,

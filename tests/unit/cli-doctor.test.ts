@@ -175,6 +175,83 @@ describe('doctor', () => {
     expect(check.fix).toContain('PostgreSQL or MySQL');
   });
 
+  describe('rate-limit', () => {
+    const manifestOf = (name: string, extra: Record<string, unknown>) =>
+      JSON.stringify({
+        name,
+        version: '1.0.0',
+        kind: 'feature',
+        description: `${name}.`,
+        stacks: '^1.1.0',
+        publisher: 'x',
+        license: 'MIT',
+        ...extra,
+      });
+    async function install(root: string, cache: 'cache-memory' | 'cache-redis') {
+      for (const [name, extra] of [
+        ['rate-limit', { requires: ['cache'] }],
+        [
+          cache,
+          {
+            kind: 'provider',
+            slot: 'cache',
+            provides: ['cache'],
+            description: cache === 'cache-memory' ? 'In-process cache.' : 'Cache on Redis.',
+          },
+        ],
+      ] as const) {
+        await mkdir(join(root, 'modules', name), { recursive: true });
+        await writeFile(join(root, 'modules', name, 'module.json'), manifestOf(name, extra));
+      }
+    }
+    const find = async (root: string, id: string) =>
+      (await doctor({ cwd: root, replicas: true })).checks.find(c => c.id === id);
+
+    test('counting in cache-memory is reported with the real replica count and the fix', async () => {
+      const root = await copy();
+      await install(root, 'cache-memory');
+      await mkdir(join(root, 'deploy'), { recursive: true });
+      await writeFile(join(root, 'deploy/values.yaml'), 'api:\n  replicas: 4\n');
+      const c = (await find(root, 'replicas-rate-limit-store'))!;
+      expect(c.ok).toBe(false);
+      expect(c.problems).toEqual([
+        'rate-limit counts requests in cache-memory, which is private to each process: with 4 replicas a caller can make 4 times the configured number of requests.',
+      ]);
+      expect(c.fix).toBe(
+        'Install cache-redis (morojs-stacks add cache-redis --replace) so every replica counts into the same limit.'
+      );
+    });
+
+    test('the chart default of 2 replicas is used when the values do not say', async () => {
+      const root = await copy();
+      await install(root, 'cache-memory');
+      expect((await find(root, 'replicas-rate-limit-store'))!.problems[0]).toContain(
+        'with 2 replicas a caller can make 2 times'
+      );
+    });
+
+    test('a shared cache passes, and nothing is added without rate-limit', async () => {
+      const root = await copy();
+      await install(root, 'cache-redis');
+      expect((await find(root, 'replicas-rate-limit-store'))!.ok).toBe(true);
+      expect(await find(await copy(), 'replicas-rate-limit-store')).toBeUndefined();
+    });
+
+    test('an api without TRUST_PROXY is reported; the chart default and a number pass', async () => {
+      const root = await copy();
+      await install(root, 'cache-redis');
+      expect((await find(root, 'replicas-rate-limit-proxy'))!.ok).toBe(true);
+      await mkdir(join(root, 'deploy'), { recursive: true });
+      await writeFile(join(root, 'deploy/values.yaml'), 'trustProxy: ""\n');
+      const c = (await find(root, 'replicas-rate-limit-proxy'))!;
+      expect(c.ok).toBe(false);
+      expect(c.problems[0]).toContain('every caller shares the ingress address');
+      expect(c.fix).toContain('trustProxy: 1');
+      await writeFile(join(root, 'deploy/values.yaml'), 'trustProxy: 2 # a CDN and an ingress\n');
+      expect((await find(root, 'replicas-rate-limit-proxy'))!.ok).toBe(true);
+    });
+  });
+
   test('--replicas reports storage-local only when it is installed', async () => {
     const root = await copy();
     expect((await doctor({ cwd: root, replicas: true })).checks.map(c => c.id)).not.toContain(

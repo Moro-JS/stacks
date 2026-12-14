@@ -284,6 +284,105 @@ describe('gen writes the chart and never the project values', () => {
   });
 });
 
+const metrics = feature('metrics', {
+  env: {
+    METRICS_TOKEN: { secret: true, generate: true, description: 'Bearer token for scrapers' },
+  },
+});
+
+describe('scraping support', () => {
+  test('every unit has podAnnotations, and only a project with metrics gets the monitors', async () => {
+    const plain = genHelm(await sample({ synthetic: [realtime] }));
+    const values = plain['deploy/helm/values.yaml'];
+    for (const unit of ['api', 'web', 'worker', 'realtime']) {
+      expect(values).toMatch(new RegExp(`^${unit}:\\n(?:  .*\\n)*?  podAnnotations: \\{\\}$`, 'm'));
+    }
+    expect(Object.keys(plain)).not.toContain('deploy/helm/templates/metrics.yaml');
+    expect(values).not.toContain('serviceMonitor');
+
+    const withMetrics = genHelm(await sample({ synthetic: [metrics] }));
+    const v = withMetrics['deploy/helm/values.yaml'];
+    expect(v).toMatch(/^metrics:\n {2}# .*\n {2}serviceMonitor:\n {4}enabled: false/m);
+    expect(v).toMatch(/podMonitor:\n {4}enabled: false/);
+    const t = withMetrics['deploy/helm/templates/metrics.yaml'];
+    expect(t).toContain('kind: ServiceMonitor');
+    expect(t).toContain('kind: PodMonitor');
+    expect(t).toContain('key: METRICS_TOKEN');
+    expect(t).toContain('path: /api/metrics/prometheus');
+  });
+
+  test('a project without metrics gets the same templates as before, apart from podAnnotations', async () => {
+    const files = genHelm(await sample());
+    expect(Object.keys(files).filter(f => f.includes('metrics'))).toEqual([]);
+    expect(files['deploy/helm/templates/api.yaml']).toContain('.Values.api.podAnnotations');
+    expect(files['deploy/helm/templates/web.yaml']).toContain('.Values.web.podAnnotations');
+    expect(files['deploy/helm/templates/worker.yaml']).toContain('.Values.worker.podAnnotations');
+  });
+
+  helmTest('nothing is rendered until the monitors are switched on', async () => {
+    const dir = await chartDir(genHelm(await sample({ synthetic: [metrics] })));
+    const base = [...SECRETS, '--set', 'secrets.METRICS_TOKEN=0123456789abcdef'];
+    expect(kinds(helm(['template', 'rel', dir, ...base]).out)).not.toContain('ServiceMonitor');
+    expect(kinds(helm(['template', 'rel', dir, ...base]).out)).not.toContain('PodMonitor');
+
+    const on = helm([
+      'template',
+      'rel',
+      dir,
+      ...base,
+      '--set',
+      'metrics.serviceMonitor.enabled=true',
+      '--set',
+      'metrics.podMonitor.enabled=true',
+    ]);
+    expect(on.code).toBe(0);
+    const service = doc(on.out, 'ServiceMonitor', 'rel-my-app-api');
+    expect(service).toContain('app.kubernetes.io/component: api');
+    expect(service).toContain('app.kubernetes.io/instance: rel');
+    expect(service).toMatch(/port: http\n\s+path: \/api\/metrics\/prometheus/);
+    expect(service).toContain('credentials: { name: rel-my-app-secret, key: METRICS_TOKEN }');
+    const pods = doc(on.out, 'PodMonitor', 'rel-my-app-worker');
+    expect(pods).toContain('app.kubernetes.io/component: worker');
+    expect(pods).toContain('podMetricsEndpoints:');
+
+    // An existing Secret replaces the chart's own.
+    const existing = helm([
+      'template',
+      'rel',
+      dir,
+      ...base,
+      '--set',
+      'metrics.serviceMonitor.enabled=true',
+      '--set',
+      'existingSecret=mine',
+    ]);
+    expect(doc(existing.out, 'ServiceMonitor', 'rel-my-app-api')).toContain(
+      'name: mine, key: METRICS_TOKEN'
+    );
+  });
+
+  helmTest('podAnnotations land on the pods of their unit only', async () => {
+    const dir = await chartDir(genHelm(await sample()));
+    const r = helm([
+      'template',
+      'rel',
+      dir,
+      ...SECRETS,
+      '--set-string',
+      'api.podAnnotations.prometheus\\.io/scrape=true',
+      '--set-string',
+      'web.podAnnotations.team=web',
+    ]);
+    expect(r.code).toBe(0);
+    const api = doc(r.out, 'Deployment', 'rel-my-app-api');
+    expect(api).toContain('prometheus.io/scrape: "true"');
+    expect(api).toContain('checksum/config');
+    const web = doc(r.out, 'Deployment', 'rel-my-app-web');
+    expect(web).toContain('team: web');
+    expect(doc(r.out, 'Deployment', 'rel-my-app-worker')).not.toContain('prometheus.io/scrape');
+  });
+});
+
 describe('the chart under helm', () => {
   helmTest('lints and renders for postgres and mysql', async () => {
     for (const database of ['postgres', 'mysql'] as const) {

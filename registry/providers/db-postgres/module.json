@@ -1,8 +1,9 @@
 {
   "name": "db-postgres",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "kind": "provider",
   "slot": "db",
+  "title": "PostgreSQL",
   "description": "PostgreSQL through Drizzle.",
   "stacks": "^1.0.0",
   "provides": ["db"],
