@@ -1,6 +1,7 @@
 import { createServerClient } from '@morojs/client/http';
 import { getSession, getShell, getT, serverClientOptions } from '@morojs/stacks/web/react';
-import { PageHeader, buttonVariants } from '@stack/ui';
+import { buttonVariants } from '@stack/ui/components/button';
+import { PageHeader } from '@stack/ui/components/page-header';
 import Link from 'next/link';
 import { contract } from '@modules/billing-contract';
 import { PlanCard } from '../components/plan-card';

@@ -1,7 +1,6 @@
-@import 'tailwindcss';
-@import '@stack/ui/styles.css';
+@import '@stack/ui/globals.css';
 
-/* Tailwind only scans this app by itself; the class names used by the UI package and by module
-   pages live elsewhere in the workspace. */
+/* Tailwind scans this app by itself; the class names used by the UI package and by module pages
+   live elsewhere in the workspace. */
 @source '../../../packages/ui/src';
 @source '../../../modules';

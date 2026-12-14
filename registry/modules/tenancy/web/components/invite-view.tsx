@@ -1,15 +1,9 @@
 'use client';
 import { useT } from '@morojs/stacks/web/react';
-import {
-  Alert,
-  Button,
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  EmptyState,
-  buttonVariants,
-} from '@stack/ui';
+import { Button, buttonVariants } from '@stack/ui/components/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@stack/ui/components/card';
+import { EmptyState } from '@stack/ui/components/empty-state';
+import { Notice } from '@stack/ui/components/notice';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
@@ -88,7 +82,7 @@ export function InviteView({ token, info }: { token: string; info: InviteInfo })
         <CardTitle>{t('tenancy.accept.invited', values)}</CardTitle>
       </CardHeader>
       <CardContent className="grid gap-4">
-        {error ? <Alert variant="destructive">{t(error)}</Alert> : null}
+        {error ? <Notice variant="destructive">{t(error)}</Notice> : null}
         <div>
           <Button onClick={accept} disabled={saving || refreshing}>
             {saving || refreshing ? t('tenancy.accept.pending') : t('tenancy.accept.button')}

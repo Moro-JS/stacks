@@ -48,6 +48,7 @@ export function implicitPackageNames(
       '@stack/ui',
       '@morojs/stacks',
       '@morojs/client',
+      'lucide-react',
       'next',
       'react',
       'react-dom',
@@ -121,7 +122,7 @@ function packageJson(
   const base: Record<ModulePart, string[]> = {
     contract: ['zod', '@morojs/client'],
     server: ['@stack/db', '@morojs/stacks', '@morojs/moro', ...own],
-    web: [...own, '@stack/ui', '@morojs/stacks', '@morojs/client'],
+    web: [...own, '@stack/ui', '@morojs/stacks', '@morojs/client', 'lucide-react'],
   };
   // The manifest is more specific than the defaults, so it wins on a clash.
   const declared = mod.manifest.dependencies?.[part] ?? {};

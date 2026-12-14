@@ -74,14 +74,16 @@ jobs:
 
   # The database suites that need nothing outside this repository. The service
   # containers match tests/integration/compose.yaml: same images, ports and
-  # credentials.
+  # credentials. The images are the Docker official ones, pulled from their
+  # mirror on Amazon ECR Public: pulls from Docker Hub fail on shared runners
+  # often enough to fail this job with no test having run.
   integration:
     name: Database tests (Node 22)
     runs-on: ubuntu-latest
 
     services:
       postgres:
-        image: postgres:17
+        image: public.ecr.aws/docker/library/postgres:17
         env:
           POSTGRES_USER: stack
           POSTGRES_PASSWORD: stack
@@ -94,7 +96,7 @@ jobs:
           --health-timeout 3s
           --health-retries 30
       mysql:
-        image: mysql:8.4
+        image: public.ecr.aws/docker/library/mysql:8.4
         env:
           MYSQL_ROOT_PASSWORD: stack
           MYSQL_DATABASE: stack

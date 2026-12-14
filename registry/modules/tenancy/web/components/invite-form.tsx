@@ -1,17 +1,17 @@
 'use client';
 import { useSession, useT } from '@morojs/stacks/web/react';
+import { Button } from '@stack/ui/components/button';
+import { FormField } from '@stack/ui/components/form-field';
+import { Input } from '@stack/ui/components/input';
+import { Notice } from '@stack/ui/components/notice';
 import {
-  Alert,
-  Button,
-  FormField,
-  Input,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-  toast,
-} from '@stack/ui';
+} from '@stack/ui/components/select';
+import { toast } from '@stack/ui/lib/toast';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition, type FormEvent } from 'react';
 import { errorKey } from '../lib/errors';
@@ -42,7 +42,7 @@ export function InviteForm({ orgId }: { orgId: string }) {
       const invite = await api.createInvite({ params: { id: orgId }, body: { email, role } });
       setEmail('');
       setRole('member');
-      toast({ title: t('tenancy.invites.new.done', { email: invite.email }), variant: 'success' });
+      toast.success(t('tenancy.invites.new.done', { email: invite.email }));
       startRefresh(() => router.refresh());
     } catch (err) {
       setError(errorKey(err));
@@ -53,7 +53,7 @@ export function InviteForm({ orgId }: { orgId: string }) {
 
   return (
     <form onSubmit={submit} className="grid max-w-md gap-4">
-      {error ? <Alert variant="destructive">{t(error)}</Alert> : null}
+      {error ? <Notice variant="destructive">{t(error)}</Notice> : null}
       <FormField label={t('tenancy.invites.new.email')} required>
         {field => (
           <Input
@@ -69,8 +69,12 @@ export function InviteForm({ orgId }: { orgId: string }) {
       </FormField>
       <FormField label={t('tenancy.invites.new.role')}>
         {field => (
-          <Select value={role} onValueChange={value => setRole(value as Role)}>
-            <SelectTrigger {...field}>
+          <Select
+            value={role}
+            onValueChange={value => setRole((value ?? role) as Role)}
+            items={roles.map(r => ({ value: r, label: t(`tenancy.role.${r}`) }))}
+          >
+            <SelectTrigger className="w-full" {...field}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

@@ -1,7 +1,7 @@
 'use client';
 import { ApiError, createClient } from '@morojs/client/http';
 import { useT } from '@morojs/stacks/web/react';
-import { Button } from '@stack/ui';
+import { Button } from '@stack/ui/components/button';
 import { contract } from '@modules/demo-contract';
 import { useState } from 'react';
 

@@ -1,5 +1,5 @@
 import { Slot, getSession, getT } from '@morojs/stacks/web/react';
-import { PageHeader } from '@stack/ui';
+import { PageHeader } from '@stack/ui/components/page-header';
 import { PasswordForm, ProfileForm, VerificationCard } from '../components/account-forms';
 
 export default async function AccountPage() {

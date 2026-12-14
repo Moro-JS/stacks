@@ -1,14 +1,14 @@
 'use client';
 import { useT } from '@morojs/stacks/web/react';
+import { Button } from '@stack/ui/components/button';
 import {
-  Button,
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-  toast,
-} from '@stack/ui';
+} from '@stack/ui/components/card';
+import { toast } from '@stack/ui/lib/toast';
 import { useRouter } from 'next/navigation';
 import { clearOrg } from '../lib/org-cookie';
 import { useTenancyApi } from '../lib/use-api';
@@ -35,7 +35,7 @@ export function LeaveOrg({
     // The cookie would name an organisation the caller is no longer in; the api would ignore it,
     // but there is no reason to keep sending it.
     clearOrg();
-    toast({ title: t('tenancy.members.leave.done', { org: orgName }), variant: 'success' });
+    toast.success(t('tenancy.members.leave.done', { org: orgName }));
     router.replace('/orgs');
     router.refresh();
   }

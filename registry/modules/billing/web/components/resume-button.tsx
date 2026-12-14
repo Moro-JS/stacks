@@ -1,6 +1,7 @@
 'use client';
 import { useT } from '@morojs/stacks/web/react';
-import { Alert, Button } from '@stack/ui';
+import { Button } from '@stack/ui/components/button';
+import { Notice } from '@stack/ui/components/notice';
 import { billingApi, useBillingAction } from '../lib/use-billing-action';
 
 export function ResumeButton() {
@@ -20,7 +21,7 @@ export function ResumeButton() {
           {pending ? t('billing.action.working') : t('billing.action.resume')}
         </Button>
       </div>
-      {error ? <Alert variant="destructive">{error}</Alert> : null}
+      {error ? <Notice variant="destructive">{error}</Notice> : null}
     </div>
   );
 }

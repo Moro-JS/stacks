@@ -1,6 +1,7 @@
 import { createServerClient } from '@morojs/client/http';
 import { getT, serverClientOptions } from '@morojs/stacks/web/react';
-import { Alert, PageHeader } from '@stack/ui';
+import { Notice } from '@stack/ui/components/notice';
+import { PageHeader } from '@stack/ui/components/page-header';
 import { contract } from '@modules/demo-contract';
 
 export default async function AdminPage() {
@@ -10,7 +11,7 @@ export default async function AdminPage() {
   return (
     <>
       <PageHeader title={t('demo.admin.title')} description={t('demo.admin.body')} />
-      <Alert title="secret">{secret}</Alert>
+      <Notice title="secret">{secret}</Notice>
     </>
   );
 }

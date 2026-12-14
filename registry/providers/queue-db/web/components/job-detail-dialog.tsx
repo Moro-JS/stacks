@@ -1,22 +1,23 @@
 'use client';
 import { useT } from '@morojs/stacks/web/react';
+import { StatusBadge } from '@stack/ui/components/status-badge';
+import { Button } from '@stack/ui/components/button';
+import { DialogCloseButton } from '@stack/ui/components/dialog-close-button';
 import {
-  Alert,
-  Badge,
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  Skeleton,
-  Button,
-  DialogClose,
-} from '@stack/ui';
+} from '@stack/ui/components/dialog';
+import { Notice } from '@stack/ui/components/notice';
+import { Skeleton } from '@stack/ui/components/skeleton';
 import { useEffect, useState, type ReactNode } from 'react';
 import { queueApi, type JobDetail } from './client';
 import { RelativeTime } from './relative-time';
-import { statusVariant } from './status';
+import { statusTone } from './status';
 
 function format(payload: unknown): string {
   try {
@@ -65,15 +66,13 @@ export function JobDetailDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        className="max-h-[85vh] max-w-2xl overflow-y-auto"
-        closeLabel={t('queue-db.detail.close')}
-      >
+      <DialogContent showCloseButton={false} className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
+        <DialogCloseButton label={t('queue-db.detail.close')} />
         <DialogHeader>
           <DialogTitle>{name}</DialogTitle>
           <DialogDescription>{t('queue-db.detail.description')}</DialogDescription>
         </DialogHeader>
-        {failed ? <Alert variant="destructive">{t('queue-db.detail.error')}</Alert> : null}
+        {failed ? <Notice variant="destructive">{t('queue-db.detail.error')}</Notice> : null}
         {!job && !failed ? (
           <div className="grid gap-2" role="status" aria-label={t('queue-db.detail.loading')}>
             <Skeleton className="h-4 w-1/2" />
@@ -86,9 +85,9 @@ export function JobDetailDialog({
               {field(t('queue-db.detail.id'), <code className="text-xs">{job.id}</code>)}
               {field(
                 t('queue-db.detail.status'),
-                <Badge variant={statusVariant(job.status)}>
+                <StatusBadge tone={statusTone(job.status)}>
                   {t(`queue-db.status.${job.status}`)}
-                </Badge>
+                </StatusBadge>
               )}
               {field(t('queue-db.detail.attempts'), `${job.attempts} / ${job.maxAttempts}`)}
               {field(t('queue-db.detail.runAt'), <RelativeTime iso={job.runAt} />)}
@@ -131,8 +130,8 @@ export function JobDetailDialog({
           </div>
         ) : null}
         <DialogFooter>
-          <DialogClose asChild>
-            <Button variant="outline">{t('queue-db.detail.close')}</Button>
+          <DialogClose render={<Button variant="outline" />}>
+            {t('queue-db.detail.close')}
           </DialogClose>
         </DialogFooter>
       </DialogContent>

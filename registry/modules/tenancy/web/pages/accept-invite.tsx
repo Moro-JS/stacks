@@ -1,6 +1,8 @@
 import { createServerClient } from '@morojs/client/http';
 import { getT, serverClientOptions } from '@morojs/stacks/web/react';
-import { EmptyState, PageHeader, buttonVariants } from '@stack/ui';
+import { buttonVariants } from '@stack/ui/components/button';
+import { EmptyState } from '@stack/ui/components/empty-state';
+import { PageHeader } from '@stack/ui/components/page-header';
 import { contract } from '@modules/tenancy-contract';
 import Link from 'next/link';
 import { InviteView } from '../components/invite-view';

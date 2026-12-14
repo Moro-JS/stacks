@@ -1,6 +1,7 @@
 'use client';
 import { useT } from '@morojs/stacks/web/react';
-import { Alert, buttonVariants } from '@stack/ui';
+import { buttonVariants } from '@stack/ui/components/button';
+import { Notice } from '@stack/ui/components/notice';
 import { PageLink } from './page-link';
 import { useEffect, useRef, useState } from 'react';
 import { failureKey, verifyEmail } from '../lib/client';
@@ -41,11 +42,11 @@ export function VerifyEmailStatus({ token }: { token: string | undefined }) {
         </p>
       ) : null}
       {state.kind === 'verified' ? (
-        <Alert variant="success" title={t('auth.verify.success.title')}>
+        <Notice variant="success" title={t('auth.verify.success.title')}>
           {t('auth.verify.success.description')}
-        </Alert>
+        </Notice>
       ) : null}
-      {state.kind === 'failed' ? <Alert variant="destructive">{t(state.key)}</Alert> : null}
+      {state.kind === 'failed' ? <Notice variant="destructive">{t(state.key)}</Notice> : null}
       {state.kind !== 'working' ? (
         <PageLink className={buttonVariants({ variant: 'outline' })} href="/login">
           {t('auth.verify.continue')}

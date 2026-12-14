@@ -1,5 +1,7 @@
 import { getSession, getShell, getT } from '@morojs/stacks/web/react';
-import { Card, CardDescription, CardHeader, CardTitle, EmptyState, PageHeader } from '@stack/ui';
+import { Card, CardDescription, CardHeader, CardTitle } from '@stack/ui/components/card';
+import { EmptyState } from '@stack/ui/components/empty-state';
+import { PageHeader } from '@stack/ui/components/page-header';
 import Link from 'next/link';
 
 export default async function SettingsHome() {

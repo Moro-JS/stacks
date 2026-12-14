@@ -1,7 +1,7 @@
 'use client';
 import { createClient } from '@morojs/client/http';
 import { useT } from '@morojs/stacks/web/react';
-import { toast } from '@stack/ui';
+import { toast } from '@stack/ui/lib/toast';
 import { useRouter } from 'next/navigation';
 import { useCallback, useState, useTransition } from 'react';
 import { contract } from '@modules/billing-contract';
@@ -67,7 +67,7 @@ export function useBillingAction() {
         if (STALE.has(code)) {
           // The reload swaps the button that failed for the right one, which takes its inline
           // message with it, so the message is also shown where the reload cannot remove it.
-          toast({ title: message, variant: 'destructive', duration: 10_000 });
+          toast.error(message, { duration: 10_000 });
           startRefresh(() => router.refresh());
         }
         return false;

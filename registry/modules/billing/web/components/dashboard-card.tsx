@@ -1,6 +1,8 @@
 import { createServerClient } from '@morojs/client/http';
 import { getLocale, getT, serverClientOptions } from '@morojs/stacks/web/react';
-import { Badge, Card, CardContent, CardHeader, CardTitle, buttonVariants } from '@stack/ui';
+import { StatusBadge } from '@stack/ui/components/status-badge';
+import { buttonVariants } from '@stack/ui/components/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@stack/ui/components/card';
 import Link from 'next/link';
 import { contract } from '@modules/billing-contract';
 import { formatDate } from '../lib/format';
@@ -8,9 +10,9 @@ import { effectivePlan, isLive } from '../lib/state';
 
 const BADGE = {
   active: 'success',
-  trialing: 'default',
+  trialing: 'info',
   past_due: 'warning',
-  canceled: 'secondary',
+  canceled: 'neutral',
   incomplete: 'warning',
 } as const;
 
@@ -37,9 +39,9 @@ export default async function BillingCard() {
           <span className="font-medium">{plan ? t(plan.nameKey) : planId}</span>
         </div>
         <div className="flex items-center justify-between gap-2">
-          <Badge variant={live ? BADGE[subscription.status] : 'secondary'}>
+          <StatusBadge tone={live ? BADGE[subscription.status] : 'neutral'}>
             {live ? t(`billing.status.${subscription.status}`) : t('billing.status.active')}
-          </Badge>
+          </StatusBadge>
           {live && end ? (
             <span className="text-muted-foreground">
               {subscription.cancelAtPeriodEnd

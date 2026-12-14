@@ -807,16 +807,21 @@ async function runCombination(
               t.includes(`until ${dateIn(periodEnd, 'en')}`),
             `dialog text: ${t}`
           );
-          const inside = await mp.evaluate(
-            () => !!document.activeElement?.closest('[role=dialog]')
-          );
-          check(inside, 'focus did not move into the dialog');
+          // The dialog hands focus to its first control just after it is shown.
+          await waitUntil(
+            mp,
+            'focus to move into the dialog',
+            () => mp.evaluate(() => !!document.activeElement?.closest('[role=dialog]')),
+            3000
+          ).catch(() => {
+            throw new Error('focus did not move into the dialog');
+          });
         });
         await mp.keyboard.press('Escape');
         await dialog.waitFor({ state: 'hidden' });
         await p.softAsync('escape keeps the plan', async () => {
           check((await currentPlan(mp).innerText()) === 'Team', 'Escape changed the plan');
-          // Radix hands focus back to the trigger after its close animation.
+          // The dialog hands focus back to the trigger after its close animation.
           const focused = () => mp.evaluate(() => document.activeElement?.textContent?.trim());
           await waitUntil(
             mp,

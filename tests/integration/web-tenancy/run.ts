@@ -537,12 +537,14 @@ async function runCombination(dialect: Dialect, pm: Pm, slot: number, registry: 
         (o: any) => o.personal
       ).id;
       await bob.page.getByRole('button', { name: /Switch organisation$/ }).click();
+      await bob.page.getByRole('menu').waitFor({ state: 'visible' });
       const items = await bob.page.getByRole('menuitem').allInnerTexts();
       check(
         items.some(i => i.startsWith('Bob')) && items.some(i => i.startsWith(ACME2)),
         `the switcher does not list both organisations: ${JSON.stringify(items)}`
       );
       await bob.page.keyboard.press('Escape');
+      await bob.page.getByRole('menu').waitFor({ state: 'hidden' });
       const members = await apiJson(bob, 'GET', `/orgs/${acmeId}/members`);
       const mine = members.body.data.find((m: any) => m.userId === bob.id);
       check(
@@ -574,6 +576,7 @@ async function runCombination(dialect: Dialect, pm: Pm, slot: number, registry: 
           .allInnerTexts();
       const pick = async (name: string): Promise<void> => {
         await switcher(bob.page).click();
+        await bob.page.getByRole('menu').waitFor({ state: 'visible' });
         await bob.page
           .getByRole('menuitem')
           .filter({ hasText: new RegExp(`^${name}`) })
@@ -684,12 +687,14 @@ async function runCombination(dialect: Dialect, pm: Pm, slot: number, registry: 
       await to(bob, '/settings/members');
       const own = bob.page.getByRole('combobox', { name: 'Role of Bob' });
       await own.click();
+      await bob.page.getByRole('listbox').waitFor({ state: 'visible' });
       const options = await bob.page.getByRole('option').allInnerTexts();
       check(
         JSON.stringify(options) === JSON.stringify(['Admin', 'Member']),
         `the admin is offered ${JSON.stringify(options)}`
       );
       await bob.page.keyboard.press('Escape');
+      await bob.page.getByRole('listbox').waitFor({ state: 'hidden' });
       check(
         (await bob.page.getByRole('combobox', { name: 'Role of Alice' }).count()) === 0,
         'the admin can change the owner'
@@ -732,6 +737,7 @@ async function runCombination(dialect: Dialect, pm: Pm, slot: number, registry: 
       check(await kept(bob.page), 'leaving replaced the document instead of navigating');
       await expectOrg(bob, 'Bob');
       await bob.page.getByRole('button', { name: /Switch organisation$/ }).click();
+      await bob.page.getByRole('menu').waitFor({ state: 'visible' });
       const items = await bob.page.getByRole('menuitem').allInnerTexts();
       check(
         !items.some(i => i.startsWith(ACME2)),

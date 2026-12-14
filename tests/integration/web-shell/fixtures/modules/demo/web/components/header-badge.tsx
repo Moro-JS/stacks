@@ -1,6 +1,6 @@
 'use client';
 import { usePermission, useT } from '@morojs/stacks/web/react';
-import { Badge } from '@stack/ui';
+import { Badge } from '@stack/ui/components/badge';
 
 // A client component: it reads text and permissions through the provider.
 export default function HeaderBadge() {

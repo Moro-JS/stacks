@@ -1,6 +1,6 @@
 'use client';
 import { useT } from '@morojs/stacks/web/react';
-import { Button } from '@stack/ui';
+import { Button } from '@stack/ui/components/button';
 import { useState } from 'react';
 import { failureKey, signInSocial } from '../lib/client';
 

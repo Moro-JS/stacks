@@ -1,13 +1,13 @@
 import { getLocale, getT } from '@morojs/stacks/web/react';
+import { Badge } from '@stack/ui/components/badge';
 import {
-  Badge,
   Card,
   CardContent,
   CardDescription,
   CardFooter,
   CardHeader,
   CardTitle,
-} from '@stack/ui';
+} from '@stack/ui/components/card';
 import type { ReactNode } from 'react';
 import type { Plan } from '@modules/billing-contract';
 import { formatMoney, formatNumber } from '../lib/format';

@@ -1,21 +1,23 @@
 'use client';
 import { usePermission, useSession, useT } from '@morojs/stacks/web/react';
+import { Badge } from '@stack/ui/components/badge';
+import { Button } from '@stack/ui/components/button';
 import {
-  Badge,
-  Button,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
+} from '@stack/ui/components/select';
+import {
   Table,
   TableBody,
   TableCell,
   TableHead,
   TableHeader,
   TableRow,
-  toast,
-} from '@stack/ui';
+} from '@stack/ui/components/table';
+import { toast } from '@stack/ui/lib/toast';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { errorKey } from '../lib/errors';
@@ -66,13 +68,12 @@ export function MembersTable({
     setError(null);
     try {
       await api.updateMemberRole({ params: { id: orgId, userId: member.userId }, body: { role } });
-      toast({
-        title: t('tenancy.members.roleChanged', {
+      toast.success(
+        t('tenancy.members.roleChanged', {
           name: display(member, unknown),
           role: t(`tenancy.role.${role}`),
-        }),
-        variant: 'success',
-      });
+        })
+      );
       startRefresh(() => router.refresh());
     } catch (err) {
       setError({ userId: member.userId, key: errorKey(err) });
@@ -83,10 +84,7 @@ export function MembersTable({
 
   async function remove(member: MemberRow) {
     await api.removeMember({ params: { id: orgId, userId: member.userId } });
-    toast({
-      title: t('tenancy.members.removed', { name: display(member, unknown) }),
-      variant: 'success',
-    });
+    toast.success(t('tenancy.members.removed', { name: display(member, unknown) }));
     startRefresh(() => router.refresh());
   }
 
@@ -130,7 +128,8 @@ export function MembersTable({
                     <Select
                       value={member.role}
                       disabled={busy === member.userId || refreshing}
-                      onValueChange={value => changeRole(member, value as Role)}
+                      onValueChange={value => value && changeRole(member, value as Role)}
+                      items={roles.map(role => ({ value: role, label: t(`tenancy.role.${role}`) }))}
                     >
                       <SelectTrigger
                         className="w-36"

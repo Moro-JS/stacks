@@ -31,7 +31,7 @@ A module is three small workspace packages, not one. Each declares only what it 
 |---|---|---|
 | `@modules/<name>-contract` | `zod`, `@morojs/client` | both images |
 | `@modules/<name>-server` | its contract, the kit, `@stack/db`, `@morojs/moro`, server libraries | the server image |
-| `@modules/<name>-web` | its contract, `packages/ui`, the shell runtime, the typed client, UI libraries | the web image |
+| `@modules/<name>-web` | its contract, `packages/ui` (`@stack/ui/components/...`), the shell runtime, the typed client, `lucide-react`, UI libraries | the web image |
 
 Two reasons, both found by running a real pnpm workspace:
 
@@ -43,7 +43,7 @@ The split also makes the import boundaries physical. `web/` cannot import `serve
 - `contract/` imports nothing from `server/` or `web/`, and must be safe to bundle into a browser
 - a module never imports another module's server or web package; it may import another module's contract package when it lists that module's capability in `requires` or `optional`
 
-The three `package.json` files are written by the CLI from the manifest's `dependencies`, so the manifest stays the single source. `apps/api` depends on every installed `-server` package and `apps/web` on every `-web` package.
+The three `package.json` files are written by the CLI from the manifest's `dependencies`, so the manifest stays the single source. A `-web` package always gets `@stack/ui`, the shell runtime, the typed client, `lucide-react`, `next` and `react` without listing them; the UI library behind a shadcn component (Base UI, `class-variance-authority`, `sonner`) belongs to `@stack/ui`, not to the module, and a module that imports a package of its own lists it under `dependencies.web`. `apps/api` depends on every installed `-server` package and `apps/web` on every `-web` package.
 
 A few libraries are loaded by MoroJS itself on a module's behalf, resolved from the api's working directory (`better-auth` is one). The manifest lists those under `dependencies.host`, and `add` puts them in `apps/api/package.json` as well.
 

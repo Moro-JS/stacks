@@ -1,5 +1,6 @@
 import { getT } from '@morojs/stacks/web/react';
-import { EmptyState, buttonVariants } from '@stack/ui';
+import { buttonVariants } from '@stack/ui/components/button';
+import { EmptyState } from '@stack/ui/components/empty-state';
 import Link from 'next/link';
 
 export default async function NotFound() {

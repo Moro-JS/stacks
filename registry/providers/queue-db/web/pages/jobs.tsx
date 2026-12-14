@@ -1,18 +1,18 @@
 import { ApiError, createServerClient } from '@morojs/client/http';
 import { hasPermission } from '@morojs/stacks/web';
 import { getSession, getT, serverClientOptions } from '@morojs/stacks/web/react';
+import { Badge } from '@stack/ui/components/badge';
+import { buttonVariants } from '@stack/ui/components/button';
 import {
-  Alert,
-  Badge,
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-  EmptyState,
-  PageHeader,
-  buttonVariants,
-} from '@stack/ui';
+} from '@stack/ui/components/card';
+import { EmptyState } from '@stack/ui/components/empty-state';
+import { Notice } from '@stack/ui/components/notice';
+import { PageHeader } from '@stack/ui/components/page-header';
 import { contract } from '@modules/queue-db-contract';
 import Link from 'next/link';
 import { JOBS_PATH, JOB_STATUSES } from '../components/constants';
@@ -43,9 +43,9 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
     return (
       <>
         {header}
-        <Alert variant="warning" title={t('queue-db.denied.title')}>
+        <Notice variant="warning" title={t('queue-db.denied.title')}>
           {t('queue-db.denied.description')}
-        </Alert>
+        </Notice>
       </>
     );
   }
@@ -66,9 +66,9 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
       return (
         <>
           {header}
-          <Alert variant="warning" title={t('queue-db.denied.title')}>
+          <Notice variant="warning" title={t('queue-db.denied.title')}>
             {t('queue-db.denied.description')}
-          </Alert>
+          </Notice>
         </>
       );
     }
@@ -99,11 +99,11 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
           <ul className="grid grid-cols-2 gap-3 md:grid-cols-5">
             {cards.map(card => (
               <li key={card.key}>
-                <Card data-stat={card.key}>
-                  <CardHeader className="p-4 pb-1">
+                <Card size="sm" data-stat={card.key}>
+                  <CardHeader>
                     <CardDescription>{card.label}</CardDescription>
                   </CardHeader>
-                  <CardContent className="p-4 pt-0">
+                  <CardContent>
                     <p data-value className="text-2xl font-semibold tabular-nums">
                       {card.value}
                     </p>

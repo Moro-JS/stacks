@@ -1,6 +1,7 @@
 'use client';
 import { useT } from '@morojs/stacks/web/react';
-import { Button, toast } from '@stack/ui';
+import { Button } from '@stack/ui/components/button';
+import { toast } from '@stack/ui/lib/toast';
 import { useRouter } from 'next/navigation';
 import { useTenancyApi } from '../lib/use-api';
 import { ConfirmDialog } from './confirm-dialog';
@@ -21,7 +22,7 @@ export function RevokeInviteButton({
 
   async function revoke() {
     await api.revokeInvite({ params: { id: orgId, inviteId } });
-    toast({ title: t('tenancy.invites.revoked', { email }), variant: 'success' });
+    toast.success(t('tenancy.invites.revoked', { email }));
     router.refresh();
   }
 

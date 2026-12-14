@@ -1,5 +1,5 @@
 import { getT } from '@morojs/stacks/web/react';
-import { PageHeader } from '@stack/ui';
+import { PageHeader } from '@stack/ui/components/page-header';
 import { PrefsForm } from '../components/prefs-form';
 
 export default async function DemoSettingsPage() {

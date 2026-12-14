@@ -1,7 +1,10 @@
 import { createServerClient } from '@morojs/client/http';
 import { hasPermission } from '@morojs/stacks/web';
 import { getSession, getT, serverClientOptions } from '@morojs/stacks/web/react';
-import { Alert, Badge, EmptyState, PageHeader } from '@stack/ui';
+import { Badge } from '@stack/ui/components/badge';
+import { EmptyState } from '@stack/ui/components/empty-state';
+import { Notice } from '@stack/ui/components/notice';
+import { PageHeader } from '@stack/ui/components/page-header';
 import { contract } from '@modules/tenancy-contract';
 import { RenameOrgForm } from '../components/rename-org-form';
 
@@ -24,9 +27,9 @@ export default async function OrganisationSettingsPage() {
     return (
       <>
         <PageHeader title={t('tenancy.organisation.title')} />
-        <Alert variant="warning" title={t('tenancy.organisation.noAccess.title')}>
+        <Notice variant="warning" title={t('tenancy.organisation.noAccess.title')}>
           {t('tenancy.organisation.noAccess.description')}
-        </Alert>
+        </Notice>
       </>
     );
   }

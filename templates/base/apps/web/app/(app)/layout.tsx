@@ -1,5 +1,6 @@
 import { Slot, getT } from '@morojs/stacks/web/react';
-import { Alert, Card, CardContent } from '@stack/ui';
+import { Card, CardContent } from '@stack/ui/components/card';
+import { Notice } from '@stack/ui/components/notice';
 import { redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { FrameRefresh } from '../../src/components/frame-refresh';
@@ -22,10 +23,10 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     return (
       <main className="grid min-h-screen place-items-center p-4">
         <Card className="w-full max-w-md">
-          <CardContent className="grid gap-4 pt-5">
-            <Alert variant="destructive" title={t('shell.api.title')}>
+          <CardContent className="grid gap-4">
+            <Notice variant="destructive" title={t('shell.api.title')}>
               {t('shell.api.description')}
-            </Alert>
+            </Notice>
             <div>
               <RetryButton>{t('shell.error.retry')}</RetryButton>
             </div>

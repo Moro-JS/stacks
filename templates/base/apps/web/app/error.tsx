@@ -1,8 +1,14 @@
 'use client';
 import { useT } from '@morojs/stacks/web/react';
-import { Button, EmptyState } from '@stack/ui';
+import { Button } from '@stack/ui/components/button';
+import { EmptyState } from '@stack/ui/components/empty-state';
 
-export default function ErrorPage({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
+export default function ErrorPage({
+  reset,
+}: {
+  error: Error & { digest?: string };
+  reset: () => void;
+}) {
   const t = useT();
   return (
     <main className="grid min-h-screen place-items-center p-4">
