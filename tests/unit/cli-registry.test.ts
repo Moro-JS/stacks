@@ -213,7 +213,57 @@ describe('buildRegistry', () => {
       expect.arrayContaining(['auth', 'tenancy', 'db-postgres', 'db-mysql', 'queue-db'])
     );
     const index = await fetchRegistryIndex(out);
-    expect(index.modules.find(m => m.name === 'tenancy')?.latest).toBe('1.0.0');
+    expect(index.modules.find(m => m.name === 'tenancy')?.latest).toBe('1.1.0');
+    // Every shipped module and stack carries its plain title, and the titles reach the index.
+    for (const m of index.modules) expect(m.title).toBeTruthy();
+    expect(index.modules.find(m => m.name === 'billing')?.title).toBe('Billing & plans');
+    expect(index.stacks.map(s => [s.name, s.title])).toEqual([
+      ['api', 'API starter'],
+      ['saas', 'SaaS starter'],
+    ]);
+    expect((await fetchStack(out, 'saas')).title).toBe('SaaS starter');
+  });
+});
+
+describe('titles', () => {
+  test('a module title goes into the index entry and the payload; a bad one is refused', async () => {
+    const from = await tempDir('stacks-title-');
+    await writeTree(from, {
+      'modules/titled/module.json': manifestOf({
+        name: 'titled',
+        kind: 'feature',
+        title: 'A plain name',
+      }),
+      'modules/titled/server/index.ts': 'export default {};\n',
+    });
+    const out = await tempDir('stacks-out-');
+    await buildRegistry({ from, out });
+    expect((await fetchRegistryIndex(out)).modules[0]?.title).toBe('A plain name');
+    expect((await readJson(join(out, 'modules/titled/1.0.0.json'))).manifest.title).toBe(
+      'A plain name'
+    );
+
+    for (const title of ['x'.repeat(41), 'two\nlines', '']) {
+      await writeTree(from, {
+        'modules/titled/module.json': manifestOf({ name: 'titled', kind: 'feature', title }),
+      });
+      await expect(buildRegistry({ from, out: await tempDir('stacks-out-') })).rejects.toThrow(
+        /title/
+      );
+    }
+  });
+});
+
+describe('registry build is the strict side', () => {
+  test('an unknown manifest key in a source module is refused', async () => {
+    const from = await tempDir('stacks-strict-');
+    await writeTree(from, {
+      'modules/typo/module.json': manifestOf({ name: 'typo', kind: 'feature', requries: ['db'] }),
+      'modules/typo/server/index.ts': 'export default {};\n',
+    });
+    await expect(buildRegistry({ from, out: await tempDir('stacks-out-') })).rejects.toThrow(
+      /requries/
+    );
   });
 });
 
@@ -225,7 +275,7 @@ describe('resolveModule', () => {
     const latest = await resolveModule('tenancy', ctx);
     expect(latest.source).toEqual({ type: 'registry', registry: 'default' });
     expect(latest.payload.manifest.name).toBe('tenancy');
-    const pinned = await resolveModule('tenancy@1.0.0', { ...ctx, registry: 'other' });
+    const pinned = await resolveModule('tenancy@1.1.0', { ...ctx, registry: 'other' });
     expect(pinned.source).toEqual({ type: 'registry', registry: 'other' });
     expect(pinned.payload.integrity).toBe(latest.payload.integrity);
     await expect(resolveModule('tenancy@9.9.9', ctx)).rejects.toThrow(/Not found/);

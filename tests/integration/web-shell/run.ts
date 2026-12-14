@@ -338,7 +338,7 @@ async function runCombination(
           .filter(([f]) => f.endsWith('.css'))
           .map(([, c]) => c)
           .join('\n');
-        // A class only the UI package uses, one only a module uses, and the colour scheme switch.
+        // A class only the UI package uses, one only a module uses, and the color scheme switch.
         for (const needle of ['.bg-sidebar', '.tracking-tighter', '.dark{']) {
           check(css.includes(needle), `the stylesheet has no ${needle}`);
         }
@@ -401,7 +401,7 @@ async function runCombination(
       }
     );
     if (!up) {
-      skip('4-10', 'signed-in behaviour', 'start failed');
+      skip('4-10', 'signed-in behavior', 'start failed');
       return { tag, outcomes };
     }
 
@@ -514,8 +514,8 @@ async function runCombination(
           'Demo preferences is not listed under the Personal group'
         );
         check(
-          !s.html.includes('Organisation</h2>'),
-          'an Organisation group is shown with no organisation'
+          !s.html.includes('Organization</h2>'),
+          'an Organization group is shown with no organization'
         );
       });
       await p.softAsync('panel page', async () => {

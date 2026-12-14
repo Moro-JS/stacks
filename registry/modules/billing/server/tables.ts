@@ -1,6 +1,6 @@
 import { table, t } from '@morojs/stacks/kit';
 
-// The subject is an organisation when the tenant capability is installed, otherwise a user. Both
+// The subject is an organization when the tenant capability is installed, otherwise a user. Both
 // are ids owned by other modules, so neither has a foreign key.
 const SUBJECT_KINDS = ['org', 'user'] as const;
 

@@ -24,6 +24,12 @@ export type StackRequest = {
   params?: Record<string, string>;
   query?: Record<string, unknown>;
   body?: unknown;
+  /**
+   * The error behind an unexpected 500, set (non-enumerable) just before the generic response
+   * is sent, so a middleware listening for the response to finish can record it. Never sent to
+   * the client.
+   */
+  stackError?: unknown;
   [key: string]: any;
 };
 
@@ -65,7 +71,7 @@ export interface IdentityCapability {
    * with realtime.
    */
   authenticate?(headers: Record<string, unknown>): Promise<Identity>;
-  /** A role held by the user outside any organisation, when the provider has one. */
+  /** A role held by the user outside any organization, when the provider has one. */
   getRole?(req: StackRequest): Promise<string | null> | string | null;
 }
 
@@ -78,9 +84,9 @@ export interface TenantContext {
 
 export interface TenantCapability {
   get(req: StackRequest): TenantContext | null;
-  /** Throws a 403 when the request is not for an organisation the caller belongs to. */
+  /** Throws a 403 when the request is not for an organization the caller belongs to. */
   require(req: StackRequest): TenantContext;
-  /** The user's role in an organisation, or `null` when they are not a member. */
+  /** The user's role in an organization, or `null` when they are not a member. */
   roleIn?(userId: string, orgId: string): Promise<string | null>;
 }
 
@@ -103,6 +109,8 @@ export interface Job<T = unknown> {
   payload: T;
   /** 1 on the first run. */
   attempt: number;
+  /** How many attempts the job gets in all, when the queue says (`attempt < maxAttempts` means a failure is retried). */
+  maxAttempts?: number;
 }
 
 export type JobHandler<T = unknown> = (job: Job<T>) => Promise<void> | void;
@@ -160,10 +168,27 @@ export interface MailerCapability {
   send(message: MailMessage): Promise<void>;
 }
 
+export interface CacheIncrementOptions {
+  /** What to add; a safe integer, default 1 (negative values count down). */
+  by?: number;
+  /**
+   * Seconds until the key expires, set only when this call creates the key: a fixed window that
+   * starts at the first increment and is not extended by later ones.
+   */
+  ttlSeconds?: number;
+}
+
 export interface CacheCapability {
   get<T = unknown>(key: string): Promise<T | null>;
   set(key: string, value: unknown, ttlSeconds?: number): Promise<void>;
   delete(key: string): Promise<void>;
+  /**
+   * Atomically adds `by` (default 1) to the integer at `key`, creating it from 0, and returns
+   * the new value. Atomic across every replica that shares the provider. Optional because a
+   * cache provider written for kit 1.0 does not have it: check before relying on it. Throws a
+   * TypeError when the key holds something other than an integer.
+   */
+  increment?(key: string, options?: CacheIncrementOptions): Promise<number>;
 }
 
 export interface RealtimeCapability {
@@ -186,17 +211,30 @@ export interface PubSubCapability {
   subscribe(channel: string, handler: (message: unknown) => void): Promise<() => Promise<void>>;
 }
 
+export interface SignedUrlOptions {
+  /**
+   * The file name a browser saves the download under, instead of one taken from the key. Line
+   * breaks, quotes and path separators are removed before it reaches a header.
+   */
+  downloadName?: string;
+}
+
 export interface StorageCapability {
   put(key: string, body: Uint8Array, options?: { contentType?: string }): Promise<void>;
   get(key: string): Promise<Uint8Array | null>;
-  signedUrl(key: string, expiresInSeconds: number): Promise<string>;
+  signedUrl(key: string, expiresInSeconds: number, options?: SignedUrlOptions): Promise<string>;
+  /**
+   * Removes the object and anything stored with it. Succeeds when the key does not exist. Optional
+   * because a storage provider written for kit 1.0 does not have it: check before relying on it.
+   */
+  delete?(key: string): Promise<void>;
 }
 
 // ---- entitlements -------------------------------------------------------------------------------
 
 /**
  * What the caller's plan allows. Provided by a billing module; other modules gate features on
- * it without knowing how plans are sold. The subject is the organisation a request is for when
+ * it without knowing how plans are sold. The subject is the organization a request is for when
  * tenancy is installed, otherwise the signed-in user.
  */
 export interface EntitlementsCapability {

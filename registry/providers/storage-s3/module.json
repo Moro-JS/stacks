@@ -1,10 +1,11 @@
 {
   "name": "storage-s3",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "kind": "provider",
   "slot": "storage",
+  "title": "File storage: S3",
   "description": "File storage on any S3-compatible service (AWS S3, Cloudflare R2, MinIO).",
-  "stacks": "^1.0.0",
+  "stacks": "^1.1.0",
   "provides": ["storage"],
   "env": {
     "STORAGE_S3_ENDPOINT": {

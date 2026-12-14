@@ -135,7 +135,7 @@ describe('run', () => {
     expect(c.err.join('')).toContain('--database');
   });
 
-  test('create without a database names the flag and values, and honours programName', async () => {
+  test('create without a database names the flag and values, and honors programName', async () => {
     const c = capture();
     const code = await run(['create', 'x'], { ...c.io, programName: 'morojs-cli stack' });
     expect(code).toBe(2);

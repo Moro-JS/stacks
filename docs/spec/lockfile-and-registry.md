@@ -46,7 +46,7 @@ Written by the CLI only.
 
 - `source.type` is `registry`, `url` or `path` (another project's `modules/<name>` folder, recorded relative to the project root so the lockfile works on every machine).
 - A module's tests are source and are part of what is installed and hashed.
-- `files` holds the hash of every file as installed. Hashes are SHA-256 over the content with line endings normalised to LF.
+- `files` holds the hash of every file as installed. Hashes are SHA-256 over the content with line endings normalized to LF.
 - Generated files (`packages/db`, `modules.gen.ts`, web route stubs) are never listed.
 
 The lockfile is what makes owned source manageable:
@@ -104,18 +104,38 @@ Wherever a registry is named (`moro.stack.json`, `--registry`), it is a URL, a p
     {
       "name": "tenancy",
       "kind": "feature",
-      "description": "Organisations, memberships and invites.",
-      "latest": "1.0.0",
-      "versions": ["1.0.0"],
+      "title": "Organizations & teams",
+      "description": "Organizations, memberships and invites.",
+      "latest": "1.0.1",
+      "versions": ["1.0.0", "1.0.1"],
+      "kitRanges": { "1.0.0": "^1.0.0", "1.0.1": "^1.0.0" },
       "provides": ["tenant"],
       "requires": ["db", "identity", "events"],
       "databases": ["postgres", "mysql"],
       "publisher": "morojs"
     }
   ],
-  "stacks": [{ "name": "saas", "description": "Auth, organisations, billing and background jobs." }]
+  "stacks": [
+    { "name": "saas", "title": "SaaS starter", "description": "Auth, organizations, billing and background jobs." }
+  ]
 }
 ```
+
+`latest` and `versions` are kept exactly as they were for readers that predate `kitRanges`, which names, per version, the range of `@morojs/stacks` that version needs (its manifest's `stacks`). `registry build` writes it for every version in the registry.
+
+### Reading a registry: unknown keys are ignored
+
+Everything the CLI reads from a registry or from an installed module (the index, stack files, payload envelopes, module manifests in payloads and in `modules/*/module.json`) ignores keys it does not know, and the kit does the same when it loads a module's manifest at boot. Known keys are still validated. A registry may therefore gain fields without breaking a CLI that is already installed. Unknown keys are kept where they are part of a payload, so its integrity still verifies. The strict reading, which rejects an unknown key, exists only where authors work: `pack` and `registry build`, so a mistyped key is caught before it is published. In the code both readings come from one manifest definition (`parseManifest(value, { strict })` in `src/kit/manifest.ts`).
+
+### Which version is installed
+
+When no version is given (`create`, `add <name>`, the members of a stack, a provider added for a required capability, `update` without `--to`) the CLI picks the highest published version whose `stacks` range the running `@morojs/stacks` satisfies, not `latest`. It uses `kitRanges` from the index, and reads the version payloads when an index has none. Stable versions win over prereleases. When a newer version exists that this kit cannot run, the older one is installed and the result carries one line naming the module, the newer version, the range it needs and the upgrade hint, for example:
+
+```
+upd@9.0.0 needs @morojs/stacks ^9.0.0 (this is 1.1.0), so 1.1.0 was used; upgrade with "npm install @morojs/stacks@latest" (pnpm: "pnpm add @morojs/stacks@latest").
+```
+
+`update` lists such a version as "needs @morojs/stacks <range>" instead of offering it, and `list` shows the version this kit would install and marks the newer one. A version asked for by name (`name@version`, `update --to`) that this kit cannot run is refused with the same reason before anything is written. When no version of a module fits, the error says so and gives the upgrade hint.
 
 A module payload is one JSON file holding the manifest and every file:
 
@@ -140,13 +160,14 @@ A stack file is a saved selection:
 ```json
 {
   "name": "saas",
-  "description": "Auth, organisations, billing and background jobs.",
+  "title": "SaaS starter",
+  "description": "Auth, organizations, billing and background jobs.",
   "providers": { "queue": "queue-db", "mailer": "mail-console", "cache": "cache-memory" },
   "modules": ["auth", "tenancy", "billing"]
 }
 ```
 
-The database is not part of a stack. It is chosen at `create` and every module in a stack must support it.
+`title` is optional, one line of at most 40 characters, and is what `list` shows next to the name. The database is not part of a stack. It is chosen at `create` and every module in a stack must support it.
 
 ## Trust
 

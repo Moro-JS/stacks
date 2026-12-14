@@ -18,7 +18,7 @@ export function workspaceSpec(pm: PackageManager): string {
 
 /**
  * A part exists when its folder holds anything besides a package.json (which gen itself writes)
- * and node_modules, so removing a part's files leaves a package.json that gen can recognise as stale.
+ * and node_modules, so removing a part's files leaves a package.json that gen can recognize as stale.
  */
 export function partExists(mod: InstalledModule, part: ModulePart): boolean {
   const dir = join(mod.dir, part);

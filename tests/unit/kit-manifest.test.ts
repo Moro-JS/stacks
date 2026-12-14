@@ -5,20 +5,39 @@ const base = {
   name: 'tenancy',
   version: '1.0.0',
   kind: 'feature',
-  description: 'Organisations.',
+  description: 'Organizations.',
   stacks: '^1.0.0',
   publisher: 'morojs',
   license: 'MIT',
 };
 
-const problemsOf = (value: unknown): string => {
+const problemsOf = (value: unknown, strict = false): string => {
   try {
-    parseManifest(value);
+    parseManifest(value, { strict });
   } catch (err) {
     return (err as Error).message;
   }
   throw new Error('expected parseManifest to throw');
 };
+
+describe('title', () => {
+  test('is optional, so a 1.0 manifest still loads', () => {
+    expect(parseManifest(base).title).toBeUndefined();
+  });
+  test('accepts a plain one-line name of up to 40 characters', () => {
+    expect(parseManifest({ ...base, title: 'Organizations & teams' }).title).toBe(
+      'Organizations & teams'
+    );
+    expect(parseManifest({ ...base, title: 'x'.repeat(40) }).title).toHaveLength(40);
+  });
+  test('refuses 41 characters, a line break and an empty title', () => {
+    expect(problemsOf({ ...base, title: 'x'.repeat(41) })).toContain(
+      'title: must be at most 40 characters'
+    );
+    expect(problemsOf({ ...base, title: 'two\nlines' })).toContain('title: must be one line');
+    expect(problemsOf({ ...base, title: '' })).toContain('title');
+  });
+});
 
 describe('parseManifest', () => {
   test('accepts the full feature example from the spec', () => {
@@ -137,8 +156,33 @@ describe('parseManifest', () => {
     expect(problemsOf({ ...base, server: { runs: [] } })).toContain('server.runs');
   });
 
-  test('rejects unknown top-level fields so typos are not silently ignored', () => {
-    expect(problemsOf({ ...base, require: ['db'] })).toContain('require');
+  test('authoring (strict) rejects unknown top-level fields so typos are not silently ignored', () => {
+    expect(problemsOf({ ...base, require: ['db'] }, true)).toContain('require');
+  });
+
+  test('reading (the default) ignores unknown keys at every level, and keeps them', () => {
+    const m = parseManifest({
+      ...base,
+      futureKey: { a: 1 },
+      env: { A_KEY: { default: 'x', futureEnvKey: true } },
+      server: { entry: './server/index.ts', futureServerKey: 1 },
+      dependencies: { server: {}, futureDeps: {} },
+      web: { next: { register: './web/register.ts', futureWebKey: 1 } },
+      services: { redis: { image: 'redis:7', port: 6379, futureServiceKey: 1 } },
+    }) as Record<string, any>;
+    expect(m.futureKey).toEqual({ a: 1 });
+    expect(m.env.A_KEY.futureEnvKey).toBe(true);
+    expect(m.server.futureServerKey).toBe(1);
+    expect(m.services.redis.futureServiceKey).toBe(1);
+    // Known keys are still validated.
+    expect(problemsOf({ ...base, futureKey: 1, version: 'nope' })).toContain('version');
+  });
+
+  test('the strict reading rejects those same keys at every level', () => {
+    expect(problemsOf({ ...base, env: { A_KEY: { futureEnvKey: true } } }, true)).toContain(
+      'env.A_KEY'
+    );
+    expect(problemsOf({ ...base, server: { futureServerKey: 1 } }, true)).toContain('server');
   });
 
   test('rejects dependencies that are not npm name to range maps', () => {
@@ -210,9 +254,9 @@ describe('web routes', () => {
     ).toContain('web.next.routes');
   });
 
-  test('rejects an unknown key in a route object', () => {
+  test('rejects an unknown key in a route object when authoring', () => {
     expect(
-      problemsOf(withWeb({ routes: { '/x': { page: './web/x.tsx', title: 'X' } } }))
+      problemsOf(withWeb({ routes: { '/x': { page: './web/x.tsx', title: 'X' } } }), true)
     ).toContain('web.next.routes./x');
   });
 

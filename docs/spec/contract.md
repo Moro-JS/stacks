@@ -95,7 +95,7 @@ const api = createServerClient({ tenancy }, { baseUrl: process.env.API_INTERNAL_
 
 ## OpenAPI
 
-The kit registers each contract route with MoroJS's documentation generator, so `app.getOpenAPISpec()` describes every installed module. Front ends that are not TypeScript generate their client from that document.
+The kit does not register routes with MoroJS's documentation generator, so `app.getOpenAPISpec()` does not describe module routes. What exists is the route table: `ctx.describeRoutes()` (see kit.md) returns every registered route with its module, method, full path, `auth`, `permission` and, for contract routes, the zod schemas of `params`, `query`, `body` and `response`. The `api-docs` module turns that table into an OpenAPI 3.1 document (`GET /api/api-docs/openapi.json`) and a reference page; install it with `morojs-stacks add api-docs` and see its README. Until it is installed there is no generated OpenAPI document.
 
 ## Compatibility
 

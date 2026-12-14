@@ -438,13 +438,13 @@ async function runCombination(dialect: Dialect, pm: Pm, slot: number, registry: 
       );
       for (const el of controls) {
         if (el.closest('[aria-hidden="true"]')) continue;
-        const labelled =
+        const labeled =
           (el as HTMLInputElement).labels?.length ||
           el.getAttribute('aria-label') ||
           el.getAttribute('aria-labelledby');
         const text = (el.textContent ?? '').trim();
         const needsLabel = el.matches('input, textarea, select');
-        if (needsLabel ? !labelled : !labelled && !text) bad.push(el.outerHTML.slice(0, 120));
+        if (needsLabel ? !labeled : !labeled && !text) bad.push(el.outerHTML.slice(0, 120));
       }
       return bad;
     });
@@ -508,7 +508,7 @@ async function runCombination(dialect: Dialect, pm: Pm, slot: number, registry: 
     if (options.audit !== false) await audit(page, `${u.name} ${path} (client-side)`);
   };
 
-  const switcher = (p: Page): Locator => p.getByRole('button', { name: /Switch organisation$/ });
+  const switcher = (p: Page): Locator => p.getByRole('button', { name: /Switch organization$/ });
   const currentOrg = async (p: Page): Promise<string> => (await switcher(p).innerText()).trim();
   const expectOrg = (u: User, name: string) =>
     until(
@@ -815,7 +815,7 @@ async function runCombination(dialect: Dialect, pm: Pm, slot: number, registry: 
         check(
           sameGroups(groups, {
             Personal: ['Account'],
-            Organisation: ['Organisation', 'Members', 'Invites', 'Billing'],
+            Organization: ['Organization', 'Members', 'Invites', 'Billing'],
           }),
           `settings groups: ${JSON.stringify(groups)}`
         );
@@ -832,13 +832,13 @@ async function runCombination(dialect: Dialect, pm: Pm, slot: number, registry: 
         'Acme: create, own subscription, subscribe to pro, dashboard and invoices',
         async () => {
           await to(alice, '/orgs');
-          await alice.page.getByLabel('Organisation name').fill(ACME);
-          await alice.page.getByRole('button', { name: 'Create organisation' }).click();
+          await alice.page.getByLabel('Organization name').fill(ACME);
+          await alice.page.getByRole('button', { name: 'Create organization' }).click();
           await expectOrg(alice, ACME);
           acmeId = (await session(alice)).org.id;
           check(
             acmeId && acmeId !== alicePersonalId,
-            'the session is not for the new organisation'
+            'the session is not for the new organization'
           );
 
           await to(alice, '/settings/billing');
@@ -861,7 +861,7 @@ async function runCombination(dialect: Dialect, pm: Pm, slot: number, registry: 
           const t = norm(await card(alice.page).first().innerText());
           check(/Pro/.test(t), `the dashboard card does not show Pro: ${t}`);
 
-          // The subscription belongs to Acme: her personal organisation is still on the free plan.
+          // The subscription belongs to Acme: her personal organization is still on the free plan.
           await pickOrg(alice, 'Alice');
           await until('the personal card', async () =>
             /Free/.test(norm(await card(alice.page).first().innerText()))
@@ -870,7 +870,7 @@ async function runCombination(dialect: Dialect, pm: Pm, slot: number, registry: 
           check(
             /Free/.test(await currentPlan(alice.page)) &&
               (await alice.page.locator('tr[data-invoice]').count()) === 0,
-            `the personal organisation's billing is not separate from Acme's: ${await currentPlan(alice.page)}`
+            `the personal organization's billing is not separate from Acme's: ${await currentPlan(alice.page)}`
           );
           await pickOrg(alice, ACME);
           await until('Pro again in Acme', async () => (await planName(alice.page)) === 'pro');
@@ -950,7 +950,7 @@ async function runCombination(dialect: Dialect, pm: Pm, slot: number, registry: 
           const groups = await settingsGroups(bob.page);
           p.soft('member settings panels', () =>
             check(
-              sameGroups(groups, { Personal: ['Account'], Organisation: ['Members', 'Billing'] }),
+              sameGroups(groups, { Personal: ['Account'], Organization: ['Members', 'Billing'] }),
               `member settings groups: ${JSON.stringify(groups)}`
             )
           );
@@ -992,12 +992,12 @@ async function runCombination(dialect: Dialect, pm: Pm, slot: number, registry: 
               `Bob's /settings/invites says:\n${inv.slice(0, 300)}`
             )
           );
-          await visit(bob, '/settings/organisation');
+          await visit(bob, '/settings/organization');
           const org = await mainText(bob.page);
-          p.soft('organisation panel closed to a member', () =>
+          p.soft('organization panel closed to a member', () =>
             check(
-              org.includes('You cannot change this organisation') && !/Save name/.test(org),
-              `Bob's /settings/organisation says:\n${org.slice(0, 300)}`
+              org.includes('You cannot change this organization') && !/Save name/.test(org),
+              `Bob's /settings/organization says:\n${org.slice(0, 300)}`
             )
           );
 
@@ -1044,7 +1044,7 @@ async function runCombination(dialect: Dialect, pm: Pm, slot: number, registry: 
           await expectPath(bob.page, '/settings');
           check(await kept(bob.page), 'opening settings replaced the document');
           await until('the admin panels after promotion', async () =>
-            (await settingsGroups(bob.page)).Organisation?.includes('Invites')
+            (await settingsGroups(bob.page)).Organization?.includes('Invites')
           );
           const groups = {};
           const g2 = await settingsGroups(bob.page);
@@ -1052,7 +1052,7 @@ async function runCombination(dialect: Dialect, pm: Pm, slot: number, registry: 
             check(
               sameGroups(g2, {
                 Personal: ['Account'],
-                Organisation: ['Organisation', 'Members', 'Invites', 'Billing'],
+                Organization: ['Organization', 'Members', 'Invites', 'Billing'],
               }),
               `admin settings groups: ${JSON.stringify(g2)} (before: ${JSON.stringify(groups)})`
             )
@@ -1157,7 +1157,7 @@ async function runCombination(dialect: Dialect, pm: Pm, slot: number, registry: 
             async () => (await row(alice.page, bob.email).count()) === 0
           );
 
-          // Bob's next request: Acme is gone and the shell falls back to his personal organisation.
+          // Bob's next request: Acme is gone and the shell falls back to his personal organization.
           await bob.page.reload();
           await hydrated(bob.page);
           await expectOrg(bob, 'Bob');
@@ -1299,7 +1299,7 @@ async function runCombination(dialect: Dialect, pm: Pm, slot: number, registry: 
             )
           );
 
-          // Bob was an organisation admin earlier; an organisation role never grants a platform one.
+          // Bob was an organization admin earlier; an organization role never grants a platform one.
           await bob.page.reload();
           await hydrated(bob.page);
           await visit(bob, '/settings');
@@ -1325,7 +1325,7 @@ async function runCombination(dialect: Dialect, pm: Pm, slot: number, registry: 
     if (last() >= 12)
       await step(
         '12',
-        'add realtime: sockets use the real session and organisation roles; doctor --replicas',
+        'add realtime: sockets use the real session and organization roles; doctor --replicas',
         async () => {
           const p = collect();
           await stopBackend();
@@ -1393,7 +1393,7 @@ async function runCombination(dialect: Dialect, pm: Pm, slot: number, registry: 
           p.soft('Acme room joined (owner)', () =>
             check(result(`org:${acmeId}`) === 'joined', `frames: ${JSON.stringify(outcome.frames)}`)
           );
-          p.soft("another person's organisation refused", () =>
+          p.soft("another person's organization refused", () =>
             check(
               result(`org:${bobPersonalId}`) === 'refused',
               `frames: ${JSON.stringify(outcome.frames)}`
@@ -1438,8 +1438,18 @@ async function runCombination(dialect: Dialect, pm: Pm, slot: number, registry: 
           p.soft('the missing backplane is reported', () =>
             check(/backplane/i.test(failedTitles.join('|')), `output:\n${dt}`)
           );
-          // SQLite is a third reason, only on that dialect; any other failed check is unexpected.
-          const expected = dialect === 'sqlite' ? 3 : 2;
+          // The saas starter includes rate-limit, which counts in the in-memory cache: a third
+          // reason that goes with the cache one. SQLite is a fourth, only on that dialect; any
+          // other failed check is unexpected.
+          p.soft('the limiter counting in the in-memory cache is reported', () =>
+            check(
+              /rate-limit counts in a cache shared by every replica/.test(failedTitles.join('|')) &&
+                /rate-limit counts requests in cache-memory/.test(dt) &&
+                /add cache-redis --replace/.test(dt),
+              `output:\n${dt}`
+            )
+          );
+          const expected = dialect === 'sqlite' ? 4 : 3;
           p.soft('only the expected reasons', () =>
             check(
               failedTitles.length === expected,
@@ -1468,7 +1478,7 @@ async function runCombination(dialect: Dialect, pm: Pm, slot: number, registry: 
           links.some(l => l.trim() === 'Teams'),
           `the navigation is ${JSON.stringify(links)}`
         );
-        check(!links.some(l => l.trim() === 'Organisations'), 'the module label is still shown');
+        check(!links.some(l => l.trim() === 'Organizations'), 'the module label is still shown');
         await to(alice, '/orgs');
       });
 
@@ -1625,7 +1635,7 @@ async function runCombination(dialect: Dialect, pm: Pm, slot: number, registry: 
           '/settings/account',
           '/settings/members',
           '/settings/invites',
-          '/settings/organisation',
+          '/settings/organization',
           '/settings/jobs',
         ]) {
           marks.push({

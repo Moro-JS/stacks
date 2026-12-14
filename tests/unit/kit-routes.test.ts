@@ -246,7 +246,7 @@ describe('plain routes', () => {
     }
   });
 
-  test('an error from another copy of the kit is still recognised', async () => {
+  test('an error from another copy of the kit is still recognized', async () => {
     const { call } = await serve([
       mod('errs', {}, ctx =>
         ctx.route({
@@ -750,7 +750,7 @@ describe('permissions', () => {
     );
   });
 
-  test('a contract route with a permission is authorised before the body is parsed', async () => {
+  test('a contract route with a permission is authorized before the body is parsed', async () => {
     const contract = {
       module: 'docs',
       routes: {

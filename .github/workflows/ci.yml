@@ -170,7 +170,7 @@ jobs:
           OUT="$(mktemp -d)"
           node bin/stacks.js registry build --from registry --out "${OUT}" | tee "${RUNNER_TEMP}/registry-build.txt"
           rm -rf "${OUT}"
-          grep -q '16 modules and 2 stacks' "${RUNNER_TEMP}/registry-build.txt"
+          grep -q '22 modules and 2 stacks' "${RUNNER_TEMP}/registry-build.txt"
 
       - name: Pack dry-run
         run: npm pack --dry-run

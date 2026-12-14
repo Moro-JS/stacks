@@ -37,7 +37,7 @@ const MINUTE_MS = 60_000;
 /**
  * Per-account throttling of password sign-in, on top of Better Auth's per-address limiter: an
  * attacker spreading guesses over many addresses gets one shared budget for the account. It is
- * keyed by a keyed hash of the normalised address, never the address, and it counts addresses
+ * keyed by a keyed hash of the normalized address, never the address, and it counts addresses
  * that have no account in exactly the same way, so it cannot tell anyone which addresses exist.
  */
 export function createAccountLock(db: Db, options: AccountLockOptions): AccountLock {

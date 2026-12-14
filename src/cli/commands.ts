@@ -6,8 +6,9 @@ import { addModules, removeModules, type AddResult, type RemoveResult } from './
 import { detectPackageManager, installDependencies } from './proc.js';
 import type { PackageManager } from './types.js';
 import { findProjectRoot, loadProject } from './project.js';
+import { kitVersion } from './resolve.js';
 import { buildRegistry } from './registry/build.js';
-import { fetchRegistryIndex, registryLocation } from './registry/source.js';
+import { fetchRegistryIndex, planVersions, registryLocation } from './registry/source.js';
 import { resolveRegistry, storableRegistry, withProject } from './registries.js';
 import { diffModule, moduleStatus, type FileStatus } from './status.js';
 import type { RegistryIndexModule } from './types.js';
@@ -179,13 +180,17 @@ export async function diff(options: Base & { module: string }): Promise<string> 
 export interface ListedModule extends RegistryIndexModule {
   installed: boolean;
   installedVersion?: string;
+  /** The version this kit would install: the highest one it can run. */
+  installable?: string;
+  /** A newer version that needs another kit, with the range it needs. */
+  newer?: { version: string; range: string };
 }
 export interface ListResult {
   registries: {
     name: string;
     location: string;
     modules: ListedModule[];
-    stacks: { name: string; description: string }[];
+    stacks: { name: string; title?: string; description: string }[];
   }[];
 }
 
@@ -204,14 +209,24 @@ export async function list(options: Base & { registry?: string } = {}): Promise<
       name,
       location: value,
       stacks: index.stacks,
-      modules: index.modules.map(m => {
-        const here = project?.modules.find(i => i.name === m.name);
-        return {
-          ...m,
-          installed: here !== undefined,
-          ...(here ? { installedVersion: here.manifest.version } : {}),
-        };
-      }),
+      modules: await Promise.all(
+        index.modules.map(async m => {
+          const here = project?.modules.find(i => i.name === m.name);
+          let choice: Awaited<ReturnType<typeof planVersions>> = {};
+          try {
+            choice = await planVersions(location, m.name, kitVersion(), m);
+          } catch {
+            // A version that cannot be read is not offered; the entry still lists.
+          }
+          return {
+            ...m,
+            installed: here !== undefined,
+            ...(here ? { installedVersion: here.manifest.version } : {}),
+            ...(choice.chosen ? { installable: choice.chosen } : {}),
+            ...(choice.skipped ? { newer: choice.skipped } : {}),
+          };
+        })
+      ),
     });
   }
   return { registries };

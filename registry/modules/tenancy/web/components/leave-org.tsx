@@ -14,7 +14,7 @@ import { clearOrg } from '../lib/org-cookie';
 import { useTenancyApi } from '../lib/use-api';
 import { ConfirmDialog } from './confirm-dialog';
 
-/** Removes the caller's own membership of the current organisation. */
+/** Removes the caller's own membership of the current organization. */
 export function LeaveOrg({
   orgId,
   orgName,
@@ -32,7 +32,7 @@ export function LeaveOrg({
 
   async function leave() {
     await api.removeMember({ params: { id: orgId, userId } });
-    // The cookie would name an organisation the caller is no longer in; the api would ignore it,
+    // The cookie would name an organization the caller is no longer in; the api would ignore it,
     // but there is no reason to keep sending it.
     clearOrg();
     toast.success(t('tenancy.members.leave.done', { org: orgName }));

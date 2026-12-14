@@ -76,7 +76,7 @@ describe('connecting', () => {
     }
   });
 
-  // The upgrade hook is the first line of defence; these reach the check inside the handler by
+  // The upgrade hook is the first line of defense; these reach the check inside the handler by
   // letting the upgrade's own lookup succeed and failing the next one.
   test('a socket that fails the check inside the handler is closed, holds no state, and is never answered', async () => {
     const port = nextPort();
@@ -305,7 +305,7 @@ describe('limits', () => {
   });
 });
 
-describe('organisation rooms', () => {
+describe('organization rooms', () => {
   test('a member joins, a non-member is refused', async () => {
     const port = nextPort();
     await boot({ process: 'api', port, extra: [tenantModule()] });
@@ -437,7 +437,7 @@ describe('without a pubsub provider', () => {
 describe('re-checking memberships and sessions', () => {
   const INTERVAL = 150;
 
-  test('someone removed from an organisation is told, and stops receiving its events', async () => {
+  test('someone removed from an organization is told, and stops receiving its events', async () => {
     const port = nextPort();
     const stack = await boot({
       process: 'api',

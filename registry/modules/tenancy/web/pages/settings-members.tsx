@@ -21,7 +21,7 @@ export default async function MembersPage() {
       </>
     );
   }
-  // Always the organisation the request is for, never one named by the visitor.
+  // Always the organization the request is for, never one named by the visitor.
   const orgId = session.org.id;
   const api = createServerClient({ tenancy: contract }, await serverClientOptions());
   const [org, members] = await Promise.all([

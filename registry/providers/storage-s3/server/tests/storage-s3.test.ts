@@ -72,18 +72,33 @@ describe('storage-s3 against an in-process S3 stand-in', () => {
   test('a missing key is null; other failures throw without URLs or credentials', async () => {
     const storage = createS3Storage(config());
     expect(await storage.get('not/there')).toBeNull();
-    for (const [key, status] of [['denied', '403, AccessDenied'], ['boom', '500, InternalError']] as const) {
-      const error = await storage.get(key).then(() => null, (e: Error) => e);
+    for (const [key, status] of [
+      ['denied', '403, AccessDenied'],
+      ['boom', '500, InternalError'],
+    ] as const) {
+      const error = await storage.get(key).then(
+        () => null,
+        (e: Error) => e
+      );
       expect(error?.message).toBe(`storage-s3: get failed with status ${status}`);
     }
     await expect(storage.put('denied', bytes('x'))).rejects.toThrow(/put failed with status 403/);
   });
 
   test('an unreachable service is an error that carries no URL', async () => {
-    const dead = await startFakeS3({ bucket: BUCKET, accessKeyId: KEY_ID, secretAccessKey: SECRET });
+    const dead = await startFakeS3({
+      bucket: BUCKET,
+      accessKeyId: KEY_ID,
+      secretAccessKey: SECRET,
+    });
     const url = dead.url;
     await dead.close();
-    const error = await createS3Storage(config({ endpoint: url })).get('k').then(() => null, (e: Error) => e);
+    const error = await createS3Storage(config({ endpoint: url }))
+      .get('k')
+      .then(
+        () => null,
+        (e: Error) => e
+      );
     expect(error?.message).toMatch(/^storage-s3: get could not reach the service \(/);
     expect(error?.message).not.toContain(url);
     expect(error?.message).not.toContain(SECRET);
@@ -92,7 +107,13 @@ describe('storage-s3 against an in-process S3 stand-in', () => {
   test('odd but valid keys are encoded and round trip', async () => {
     const storage = createS3Storage(config());
     s3.requests.length = 0;
-    for (const key of ['with space.txt', 'ü/ñ.png', "it's (1)*!.txt", 'a+b=c&d?e#f.txt', '100%.txt']) {
+    for (const key of [
+      'with space.txt',
+      'ü/ñ.png',
+      "it's (1)*!.txt",
+      'a+b=c&d?e#f.txt',
+      '100%.txt',
+    ]) {
       await storage.put(key, bytes(key));
       expect(text(await storage.get(key))).toBe(key);
     }
@@ -140,12 +161,58 @@ describe('storage-s3 against an in-process S3 stand-in', () => {
     expect((await fetch(tampered)).status).toBe(403);
   });
 
+  test('delete removes the object, and deleting a missing key succeeds', async () => {
+    const storage = createS3Storage(config());
+    await storage.put('del/a.txt', bytes('x'));
+    s3.requests.length = 0;
+    await storage.delete!('del/a.txt');
+    expect(await storage.get('del/a.txt')).toBeNull();
+    expect(s3.requests[0]).toMatchObject({
+      method: 'DELETE',
+      path: `/${BUCKET}/del/a.txt`,
+      signatureValid: true,
+    });
+    await storage.delete!('del/a.txt');
+    await storage.delete!('del/never-there');
+    await expect(storage.delete!('../x')).rejects.toThrow();
+    await expect(storage.delete!('denied')).rejects.toThrow(
+      /delete failed with status 403, AccessDenied/
+    );
+  });
+
+  test('a download name is signed into the link as response-content-disposition', async () => {
+    const storage = createS3Storage(config());
+    await storage.put('dl/3f9a', bytes('named'), { contentType: 'application/octet-stream' });
+    const link = new URL(
+      await storage.signedUrl('dl/3f9a', 60, { downloadName: 'Report "Q1"\r\n.pdf' })
+    );
+    const value = link.searchParams.get('response-content-disposition')!;
+    expect(value).toBe(
+      `attachment; filename="Report _Q1___.pdf"; filename*=UTF-8''Report%20_Q1___.pdf`
+    );
+    const res = await fetch(link);
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-disposition')).toBe(value);
+    // The name is under the signature: another one is refused.
+    const other = new URL(link);
+    other.searchParams.set('response-content-disposition', 'attachment; filename="evil.exe"');
+    expect((await fetch(other)).status).toBe(403);
+    // Without a name the link is exactly what it was.
+    expect(
+      new URL(await storage.signedUrl('dl/3f9a', 60)).searchParams.has(
+        'response-content-disposition'
+      )
+    ).toBe(false);
+  });
+
   test('signedUrl expiry is validated', async () => {
     const storage = createS3Storage(config());
     for (const bad of [0, -1, 1.5, NaN, 604801]) {
       await expect(storage.signedUrl('k', bad)).rejects.toThrow(/expiresInSeconds/);
     }
-    expect(new URL(await storage.signedUrl('k', 604800)).searchParams.get('X-Amz-Expires')).toBe('604800');
+    expect(new URL(await storage.signedUrl('k', 604800)).searchParams.get('X-Amz-Expires')).toBe(
+      '604800'
+    );
   });
 });
 
@@ -153,33 +220,55 @@ describe('storage-s3 addressing', () => {
   const base = { region: 'eu-west-1', bucket: 'bkt', accessKeyId: 'a', secretAccessKey: 'b' };
 
   test('virtual-host style puts the bucket in the host', async () => {
-    const storage = createS3Storage({ ...base, endpoint: 'http://minio.test:9000', forcePathStyle: false });
+    const storage = createS3Storage({
+      ...base,
+      endpoint: 'http://minio.test:9000',
+      forcePathStyle: false,
+    });
     const link = new URL(await storage.signedUrl('a/b c.txt', 60));
     expect(link.host).toBe('bkt.minio.test:9000');
     expect(link.pathname).toBe('/a/b%20c.txt');
   });
 
   test('path style keeps the bucket in the path, including an endpoint prefix', () => {
-    expect(objectUrl({ ...base, endpoint: 'http://minio.test:9000/', forcePathStyle: true }, 'k')).toBe(
-      'http://minio.test:9000/bkt/k'
-    );
+    expect(
+      objectUrl({ ...base, endpoint: 'http://minio.test:9000/', forcePathStyle: true }, 'k')
+    ).toBe('http://minio.test:9000/bkt/k');
     expect(objectUrl({ ...base, endpoint: 'https://h.test/s3', forcePathStyle: true }, 'k')).toBe(
       'https://h.test/s3/bkt/k'
     );
   });
 
   test('with no endpoint the AWS hosts are used', () => {
-    expect(objectUrl({ ...base, forcePathStyle: false }, 'k')).toBe('https://bkt.s3.eu-west-1.amazonaws.com/k');
-    expect(objectUrl({ ...base, forcePathStyle: true }, 'k')).toBe('https://s3.eu-west-1.amazonaws.com/bkt/k');
+    expect(objectUrl({ ...base, forcePathStyle: false }, 'k')).toBe(
+      'https://bkt.s3.eu-west-1.amazonaws.com/k'
+    );
+    expect(objectUrl({ ...base, forcePathStyle: true }, 'k')).toBe(
+      'https://s3.eu-west-1.amazonaws.com/bkt/k'
+    );
   });
 
   test('parseConfig refuses bad settings and names the key', () => {
-    const ok = { STORAGE_S3_BUCKET: 'bkt', STORAGE_S3_ACCESS_KEY_ID: 'a', STORAGE_S3_SECRET_ACCESS_KEY: 'b' };
-    expect(parseConfig(ok)).toMatchObject({ region: 'us-east-1', endpoint: undefined, forcePathStyle: false });
-    expect(() => parseConfig({ ...ok, STORAGE_S3_ENDPOINT: 'ftp://x' })).toThrow(/STORAGE_S3_ENDPOINT/);
-    expect(() => parseConfig({ ...ok, STORAGE_S3_ENDPOINT: 'nonsense' })).toThrow(/STORAGE_S3_ENDPOINT/);
+    const ok = {
+      STORAGE_S3_BUCKET: 'bkt',
+      STORAGE_S3_ACCESS_KEY_ID: 'a',
+      STORAGE_S3_SECRET_ACCESS_KEY: 'b',
+    };
+    expect(parseConfig(ok)).toMatchObject({
+      region: 'us-east-1',
+      endpoint: undefined,
+      forcePathStyle: false,
+    });
+    expect(() => parseConfig({ ...ok, STORAGE_S3_ENDPOINT: 'ftp://x' })).toThrow(
+      /STORAGE_S3_ENDPOINT/
+    );
+    expect(() => parseConfig({ ...ok, STORAGE_S3_ENDPOINT: 'nonsense' })).toThrow(
+      /STORAGE_S3_ENDPOINT/
+    );
     expect(() => parseConfig({ ...ok, STORAGE_S3_BUCKET: 'a/b' })).toThrow(/STORAGE_S3_BUCKET/);
-    expect(() => parseConfig({ ...ok, STORAGE_S3_FORCE_PATH_STYLE: 'maybe' })).toThrow(/FORCE_PATH_STYLE/);
+    expect(() => parseConfig({ ...ok, STORAGE_S3_FORCE_PATH_STYLE: 'maybe' })).toThrow(
+      /FORCE_PATH_STYLE/
+    );
   });
 });
 
@@ -197,7 +286,14 @@ describe('storage-s3 in a stack', () => {
       STORAGE_S3_SECRET_ACCESS_KEY: SECRET,
       STORAGE_S3_FORCE_PATH_STYLE: 'true',
     };
-    stack = await createStack({ process: 'api', modules: [storageS3], db, roles: {}, logger: silent, env });
+    stack = await createStack({
+      process: 'api',
+      modules: [storageS3],
+      db,
+      roles: {},
+      logger: silent,
+      env,
+    });
     const storage = stack.capabilities.storage!;
     await storage.put('stack/k', bytes('v'));
     expect(text(await storage.get('stack/k'))).toBe('v');
@@ -206,7 +302,14 @@ describe('storage-s3 in a stack', () => {
 
     const { STORAGE_S3_BUCKET: _omit, ...without } = env;
     await expect(
-      createStack({ process: 'api', modules: [storageS3], db, roles: {}, logger: silent, env: without })
+      createStack({
+        process: 'api',
+        modules: [storageS3],
+        db,
+        roles: {},
+        logger: silent,
+        env: without,
+      })
     ).rejects.toThrow(/STORAGE_S3_BUCKET/);
   });
 });

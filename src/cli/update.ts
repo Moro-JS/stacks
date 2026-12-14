@@ -21,9 +21,14 @@ import {
   listModuleFiles,
   registryLocation,
   resolveModule,
+  planVersions,
+  KitMismatchError,
+  KIT_UPGRADE_HINT,
+  skippedNotice,
+  type SkippedVersion,
   type ResolveContext,
 } from './registry/source.js';
-import { checkSelection } from './resolve.js';
+import { checkSelection, kitVersion } from './resolve.js';
 import { SQLITE_URL } from './sqlite.js';
 import type { InstalledModule, LockedModule, ModulePayload, Project } from './types.js';
 
@@ -77,13 +82,18 @@ export interface UpdateResult {
   /** The versions whose `UPGRADE.md` sections apply, when the module ships one. */
   upgradeSections?: string[];
   nextSteps: string[];
+  /** A newer version that needs a newer kit and was left alone. */
+  skipped?: SkippedVersion;
   gen?: GenResult;
 }
 
 export interface UpdateListEntry {
   name: string;
   installed: string;
+  /** The highest version this kit can run. */
   latest?: string;
+  /** A newer version that needs another kit, and the range it needs. */
+  newer?: SkippedVersion;
   updatable: boolean;
   /** Why the latest version could not be determined. */
   error?: string;
@@ -113,14 +123,18 @@ async function fetchTarget(
   project: Project,
   to: string | undefined,
   cwd: string
-): Promise<ModulePayload> {
+): Promise<{ payload: ModulePayload; skipped?: SkippedVersion }> {
   const { source } = locked;
   const context = contextOf(project, cwd);
   let payload: ModulePayload;
+  let skipped: SkippedVersion | undefined;
   if (source.type === 'registry') {
-    payload = (
-      await resolveModule(to ? `${name}@${to}` : name, { ...context, registry: source.registry })
-    ).payload;
+    const resolved = await resolveModule(to ? `${name}@${to}` : name, {
+      ...context,
+      registry: source.registry,
+    });
+    payload = resolved.payload;
+    skipped = resolved.skipped;
   } else if (source.type === 'url') {
     payload = (await resolveModule(source.url, context)).payload;
   } else {
@@ -132,7 +146,7 @@ async function fetchTarget(
       'Only a registry keeps every version; a URL or folder source serves one.'
     );
   }
-  return payload;
+  return { payload, skipped };
 }
 
 const readOurs = (dir: string, path: string): Promise<string> => readFile(join(dir, path), 'utf8');
@@ -327,10 +341,13 @@ export async function update(options: UpdateOptions): Promise<UpdateResult> {
       );
     }
     let theirs: ModulePayload;
+    let skipped: SkippedVersion | undefined;
     try {
-      theirs = await fetchTarget(name, locked, project, options.to, cwd);
+      ({ payload: theirs, skipped } = await fetchTarget(name, locked, project, options.to, cwd));
     } catch (err) {
       if (err instanceof InputError) throw err;
+      if (err instanceof KitMismatchError)
+        throw new InputError(`Cannot update "${name}": ${err.message}.`);
       throw new InputError(
         `Cannot update "${name}": ${options.to ? `version ${options.to}` : 'the latest version'} could not be fetched (${(err as Error).message}).`
       );
@@ -352,6 +369,7 @@ export async function update(options: UpdateOptions): Promise<UpdateResult> {
       tablesChanged: [],
       dependenciesChanged: false,
       nextSteps: [],
+      ...(skipped ? { skipped } : {}),
     });
     // Unresolved conflicts from an earlier update would be merged into the next one.
     const marked: string[] = [];
@@ -518,12 +536,18 @@ export async function listUpdates(options: { cwd?: string } = {}): Promise<Updat
         if (source.type === 'registry') {
           const location = registryLocation(source.registry, project.stack.registries);
           if (!indexes.has(location)) indexes.set(location, await fetchRegistryIndex(location));
-          entry.latest = indexes.get(location)!.modules.find(x => x.name === m.name)?.latest;
-          if (!entry.latest) entry.error = 'not in the registry';
+          const found = indexes.get(location)!.modules.find(x => x.name === m.name);
+          if (!found) entry.error = 'not in the registry';
+          else {
+            // The highest version this kit can run; a newer one is listed, not offered.
+            const plan = await planVersions(location, m.name, kitVersion(), found);
+            entry.latest = plan.chosen ?? found.latest;
+            if (plan.skipped) entry.newer = plan.skipped;
+          }
         } else {
           entry.latest = (
             await fetchTarget(m.name, m.locked, project, undefined, cwd)
-          ).manifest.version;
+          ).payload.manifest.version;
         }
         entry.updatable = entry.latest !== undefined && semver.gt(entry.latest, entry.installed);
       } catch (err) {

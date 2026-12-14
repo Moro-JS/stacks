@@ -72,3 +72,34 @@ describe('cache-redis commands', () => {
     expect(redactUrl('auth failed for s3cret', url)).not.toContain('s3cret');
   });
 });
+
+describe('cache-redis increment', () => {
+  test('runs one script on the prefixed key with the amount and the TTL', async () => {
+    const fake = createFakeClient();
+    const cache = createRedisCache({ client: fake.client, prefix: 'app:' });
+    await cache.increment!('hits', { by: 3, ttlSeconds: 60 });
+    await cache.increment!('hits');
+    expect(fake.store.commands).toEqual([
+      { name: 'eval', args: ['app:hits', '3', '60'] },
+      { name: 'eval', args: ['app:hits', '1', ''] },
+    ]);
+    expect(fake.store.data.get('app:hits')!.value).toBe('4');
+  });
+
+  test('two cache objects on one store count together', async () => {
+    const first = createFakeClient();
+    const second = createFakeClient(first.store);
+    const a = createRedisCache({ client: first.client });
+    const b = createRedisCache({ client: second.client });
+    expect(await a.increment!('n')).toBe(1);
+    expect(await b.increment!('n')).toBe(2);
+  });
+
+  test('a client without eval is reported, not silently wrong', async () => {
+    const fake = createFakeClient();
+    const client = { ...fake.client, eval: undefined };
+    await expect(createRedisCache({ client }).increment!('n')).rejects.toThrow(
+      /cannot run scripts/
+    );
+  });
+});

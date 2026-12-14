@@ -1,8 +1,9 @@
 {
   "name": "pubsub-redis",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "kind": "provider",
   "slot": "pubsub",
+  "title": "Realtime scaling: Redis",
   "description": "Carries messages between replicas and processes over Redis publish/subscribe.",
   "stacks": "^1.0.0",
   "provides": ["pubsub"],

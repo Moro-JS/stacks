@@ -1,14 +1,14 @@
-// Content hashes and payload integrity. Line endings are normalised first so a module hashes the
+// Content hashes and payload integrity. Line endings are normalized first so a module hashes the
 // same on every platform and after a git checkout with autocrlf.
 import { createHash } from 'node:crypto';
 import type { Manifest } from '../kit/manifest.js';
 
 export function hashContent(content: string): string {
-  const normalised = content.replace(/\r\n/g, '\n');
-  return `sha256-${createHash('sha256').update(normalised, 'utf8').digest('base64')}`;
+  const normalized = content.replace(/\r\n/g, '\n');
+  return `sha256-${createHash('sha256').update(normalized, 'utf8').digest('base64')}`;
 }
 
-/** JSON with every object's keys sorted, so equal values always serialise to equal text. */
+/** JSON with every object's keys sorted, so equal values always serialize to equal text. */
 export function canonicalJson(value: unknown): string {
   return JSON.stringify(sortKeys(value));
 }

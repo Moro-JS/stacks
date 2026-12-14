@@ -318,7 +318,7 @@ async function runCombination(
       });
 
       if (!ok3) {
-        skip('4-6', 'behaviour of the running processes', 'step 3 failed');
+        skip('4-6', 'behavior of the running processes', 'step 3 failed');
       } else {
         await step('4', 'shared data, event delivery, rollback, schedule', async () => {
           const created = await postJson(`${origin(p.apiA)}/api/notes`, { body: 'hello' });

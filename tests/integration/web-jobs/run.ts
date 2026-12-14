@@ -5,10 +5,10 @@
 //
 // Proves the job administration page in a real browser. It creates a project through the CLI's
 // public functions with three fixture modules (`testid`, identity from a cookie; `testorg`, an
-// organisation role from a cookie; `flaky`, a job that fails or succeeds on request), installs with
+// organization role from a cookie; `flaky`, a job that fails or succeeds on request), installs with
 // the real package manager, builds the Next.js app, starts api, worker and web, and drives
 // /settings/jobs as an operator (both permissions), a viewer (read only), a member (neither) and
-// an organisation owner whose platform role is `user` (neither: the jobs permissions are
+// an organization owner whose platform role is `user` (neither: the jobs permissions are
 // platform-wide). Ports 37170-37199; databases ws_webjobs_*.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
@@ -95,7 +95,7 @@ const cookieFor = (id: string, email: string, name: string, role: string): strin
 const OPERATOR = cookieFor('u-operator', 'ola@example.test', 'Ola Operator', 'operator');
 const VIEWER = cookieFor('u-viewer', 'vic@example.test', 'Vic Viewer', 'viewer');
 const MEMBER = cookieFor('u-member', 'mia@example.test', 'Mia Member', 'member');
-// An organisation owner (the `owner` role holds '*') whose platform role is the default `user`.
+// An organization owner (the `owner` role holds '*') whose platform role is the default `user`.
 const ORG_OWNER = [
   cookieFor('u-owner', 'olga@example.test', 'Olga Owner', 'user'),
   'test_org=owner',
@@ -227,7 +227,7 @@ async function runCombination(
     return { context, page, problems };
   };
 
-  /** One h1, labelled controls, named buttons: what a screen reader needs from the page. */
+  /** One h1, labeled controls, named buttons: what a screen reader needs from the page. */
   const accessibility = async (page: Page) => {
     // A string, not a function: the test runner's transform adds helpers the page does not have.
     const found = (await page.evaluate(`(() => {
@@ -300,7 +300,7 @@ async function runCombination(
     const found = (await listAll('&name=flaky.')).find(j =>
       j.payloadPreview.includes(`"${label}"`)
     );
-    check(found, `no flaky job labelled ${label}`);
+    check(found, `no flaky job labeled ${label}`);
     return found;
   };
   const rowOf = (page: Page, label: string): Locator =>
@@ -1003,7 +1003,7 @@ async function runCombination(
 
     await step(
       '13',
-      'organisation owner without the platform role: no panel, no data, api refuses',
+      'organization owner without the platform role: no panel, no data, api refuses',
       async () => {
         const owner = await signedIn(ORG_OWNER);
         const page = owner.page;
@@ -1013,7 +1013,7 @@ async function runCombination(
           const data = (r.body as any).data;
           check(
             data.org?.role === 'owner',
-            `the caller is not an organisation owner: ${JSON.stringify(data)}`
+            `the caller is not an organization owner: ${JSON.stringify(data)}`
           );
           check(
             !data.permissions.includes('jobs:read') && !data.permissions.includes('*'),
@@ -1038,7 +1038,7 @@ async function runCombination(
             ['GET', '/jobs'],
           ]) {
             const r = await admin(path!, ORG_OWNER, { method });
-            check(r.status === 403, `${method} ${path} as organisation owner: ${r.status}`);
+            check(r.status === 403, `${method} ${path} as organization owner: ${r.status}`);
           }
         });
         p.soft('console', () => check(owner.problems.length === 0, owner.problems.join('\n')));

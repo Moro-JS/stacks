@@ -134,3 +134,26 @@ describe('cache-memory ttl', () => {
     expect(await cache.get('k')).toBeNull();
   });
 });
+
+describe('cache-memory increment', () => {
+  test('the expiry is set by the creating call only, on the injected clock', async () => {
+    const time = clock();
+    const { cache } = create({ now: time.now, sweepIntervalMs: 0 });
+    expect(await cache.increment!('hits', { ttlSeconds: 10 })).toBe(1);
+    time.advance(9000);
+    expect(await cache.increment!('hits', { ttlSeconds: 10 })).toBe(2);
+    time.advance(1001);
+    expect(await cache.get('hits')).toBeNull();
+    expect(await cache.increment!('hits', { ttlSeconds: 10 })).toBe(1);
+  });
+
+  test('counters count toward maxEntries and the oldest entry is evicted', async () => {
+    const { cache, size } = create({ maxEntries: 2 });
+    await cache.increment!('a');
+    await cache.increment!('b');
+    await cache.increment!('c');
+    expect(size()).toBe(2);
+    expect(await cache.get('a')).toBeNull();
+    expect(await cache.get('c')).toBe(1);
+  });
+});

@@ -56,8 +56,8 @@ SMOKE_DIR="$(mktemp -d)"
 trap 'rm -rf "$SMOKE_DIR"' EXIT
 REGISTRY_OUT="$(node bin/stacks.js registry build --from registry --out "$SMOKE_DIR")"
 echo "$REGISTRY_OUT"
-if ! echo "$REGISTRY_OUT" | grep -q 'Built a registry with 16 modules and 2 stacks'; then
-  echo "Registry build did not report 16 modules and 2 stacks." >&2
+if ! echo "$REGISTRY_OUT" | grep -q 'Built a registry with 22 modules and 2 stacks'; then
+  echo "Registry build did not report 22 modules and 2 stacks." >&2
   exit 1
 fi
 

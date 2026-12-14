@@ -53,9 +53,26 @@ describe('pack: manifest', () => {
     });
     expect(check('manifest').status).toBe('pass');
   });
+  test('a published module needs a title of one line and at most 40 characters', async () => {
+    const without = JSON.parse(cleanManifest());
+    delete without.title;
+    await fails(
+      { 'module.json': JSON.stringify(without, null, 2) },
+      /a published module needs a title/
+    );
+    await fails({ 'module.json': cleanManifest({ title: 'x'.repeat(41) }) }, /title.*at most 40/);
+    await fails({ 'module.json': cleanManifest({ title: 'Two\nlines' }) }, /title.*one line/);
+    const { check } = await packWith({ 'module.json': cleanManifest({ title: 'x'.repeat(40) }) });
+    expect(check('manifest').status).toBe('pass');
+  });
+  test('an unknown manifest key is still an error when authoring, even though readers ignore it', async () => {
+    const c = await fails({ 'module.json': cleanManifest({ futureKey: 1 }) }, /futureKey/);
+    expect(c.findings[0].file).toBe('module.json');
+    expect(c.findings[0].message).toMatch(/Unrecognized key/);
+  });
   test('no publisher', () =>
     fails({ 'module.json': cleanManifest({ publisher: '' }) }, /publisher/));
-  test('a licence that is not SPDX', () =>
+  test('a license that is not SPDX', () =>
     fails({ 'module.json': cleanManifest({ license: 'Custom' }) }, /SPDX/));
   test('an SPDX expression is accepted', async () => {
     const { check } = await packWith({

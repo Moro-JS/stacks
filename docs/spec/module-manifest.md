@@ -30,7 +30,7 @@ A module is three small workspace packages, not one. Each declares only what it 
 | Package | May depend on | Installed into |
 |---|---|---|
 | `@modules/<name>-contract` | `zod`, `@morojs/client` | both images |
-| `@modules/<name>-server` | its contract, the kit, `@stack/db`, `@morojs/moro`, server libraries | the server image |
+| `@modules/<name>-server` | its contract, the kit, `@stack/db`, `@morojs/moro`, `zod` (for its options schema), server libraries | the server image |
 | `@modules/<name>-web` | its contract, `packages/ui` (`@stack/ui/components/...`), the shell runtime, the typed client, `lucide-react`, UI libraries | the web image |
 
 Two reasons, both found by running a real pnpm workspace:
@@ -55,6 +55,7 @@ A few libraries are loaded by MoroJS itself on a module's behalf, resolved from 
 | `version` | yes | semver |
 | `kind` | yes | `feature` or `provider` |
 | `slot` | providers | the capability this provider fills, e.g. `db`, `queue`, `mailer` |
+| `title` | to publish | a plain-language name for people, one line of at most 40 characters (`name` stays the id): "Billing & plans" for `billing`. Optional in the schema so a 1.0 module still loads; `pack` requires it. `registry build` puts it in the index entry and the payload, and `list` shows it |
 | `description` | yes | one line |
 | `stacks` | yes | semver range of the kit this module works with |
 | `provides` | no | capabilities this module supplies |
@@ -62,7 +63,7 @@ A few libraries are loaded by MoroJS itself on a module's behalf, resolved from 
 | `optional` | no | capabilities used when present |
 | `databases` | when it has tables | dialects the module is tested on: `postgres`, `mysql`, `sqlite` |
 | `env` | no | keys the module reads; each has optional `default`, `description`, `secret`, `generate`, `required` |
-| `permissions` | no | permission names the module checks, as `<resource>:<action>`, about one organisation's or user's own data |
+| `permissions` | no | permission names the module checks, as `<resource>:<action>`, about one organization's or user's own data |
 | `platformPermissions` | no | permissions about the whole installation; only a platform role can hold them |
 | `defaultRoles` | no | suggested grants, role name to permission list, collected by `gen` so a fresh install is usable |
 | `dependencies` | no | `contract`, `server`, `web` and `host` maps of npm package to version range |
@@ -81,7 +82,7 @@ A few libraries are loaded by MoroJS itself on a module's behalf, resolved from 
   "name": "tenancy",
   "version": "1.0.0",
   "kind": "feature",
-  "description": "Organisations, memberships and invites.",
+  "description": "Organizations, memberships and invites.",
   "stacks": "^1.0.0",
   "provides": ["tenant"],
   "requires": ["db", "identity", "events"],
@@ -170,6 +171,8 @@ export default defineModule({
 ```
 
 The kit decides what to register from the process it is running in: routes and middleware in `api`, subscribers and jobs in `worker`.
+
+A module whose everyday settings should be the app's to change, not an edit to the module's source, declares them with `options`, a zod schema: `defineModule({ manifest, options: z.object({ … }).prefault({}), setup })`. `ctx.options` is the parsed result, typed from the schema, and the app sets it in `apps/api/src/stack.config.ts` (see kit.md). A module that uses a kit feature newer than 1.0 (`options`, `ctx.describeRoutes`, `cache.increment`) declares `"stacks": "^1.1.0"`.
 
 ## Versioning
 

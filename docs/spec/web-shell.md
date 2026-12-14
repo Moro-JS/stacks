@@ -73,7 +73,7 @@ A route is a page file, or an object with `page` and `layout`. The layout is one
 | Layout | For | Route group |
 |---|---|---|
 | `app` (default) | signed-in pages inside the navigation frame | `app/(app)/(modules)/…` |
-| `auth` | sign-in, sign-up, password reset: a centred card, no navigation | `app/(auth)/(modules)/…` |
+| `auth` | sign-in, sign-up, password reset: a centered card, no navigation | `app/(auth)/(modules)/…` |
 | `bare` | anything that supplies its whole page | `app/(bare)/(modules)/…` |
 
 The three `(modules)` folders are owned by `gen`. Everything else under `apps/web/app` is the project's.
@@ -110,11 +110,11 @@ import { Slot } from '@morojs/stacks/web/react';
 - A slot with no fills renders nothing.
 - `Slot` is for server components. Client components use `ClientSlot` from the same package.
 
-Slots are how one module extends another's pages, or the shell, without importing it: billing shows the current plan on the dashboard by filling `dashboard.cards`, and tenancy puts the organisation switcher in `shell.header`.
+Slots are how one module extends another's pages, or the shell, without importing it: billing shows the current plan on the dashboard by filling `dashboard.cards`, and tenancy puts the organization switcher in `shell.header`.
 
 ## Settings
 
-`/settings` is a shell page with a side list built from every module's `settings`, grouped as personal (`scope: 'user'`) and organisation (`scope: 'org'`, shown only when the request is for an organisation). A panel with `scope: 'auto'` goes in the organisation group when the session has an organisation and in the personal group otherwise, for features such as billing that belong to the organisation when tenancy is installed and to the user when it is not. Each panel is an ordinary module page, usually under `/settings/…`.
+`/settings` is a shell page with a side list built from every module's `settings`, grouped as personal (`scope: 'user'`) and organization (`scope: 'org'`, shown only when the request is for an organization). A panel with `scope: 'auto'` goes in the organization group when the session has an organization and in the personal group otherwise, for features such as billing that belong to the organization when tenancy is installed and to the user when it is not. Each panel is an ordinary module page, usually under `/settings/…`.
 
 The side list is drawn by the app layout for any path under `/settings`, not by a nested settings layout, because module pages are generated into their own route group and a layout in the shell's settings folder would not wrap them.
 
@@ -124,16 +124,16 @@ The side list is drawn by the app layout for any path under `/settings`, not by 
 - Tailwind only scans what it is told to: the app's stylesheet (`apps/web/app/globals.css`) lists `packages/ui` and `modules` as sources, so classes used in module files are generated.
 - The text of items a caller may not see is left out of the page, so a hidden nav label cannot be read from the page source.
 - The server helpers (`getT`, `getSession`, `serverClientOptions`, `Slot`) work in any server render, including a page reached by clicking a link. A module calls nothing first.
-- Layouts do not run again on a client-side navigation within one layout group, so the sign-in redirect and the navigation frame are decided on a full request, on `router.refresh()`, or when moving between layout groups. After changing the session or the organisation, call `router.refresh()`.
+- Layouts do not run again on a client-side navigation within one layout group, so the sign-in redirect and the navigation frame are decided on a full request, on `router.refresh()`, or when moving between layout groups. After changing the session or the organization, call `router.refresh()`.
 - The navigation frame refreshes itself when the tab regains focus (at most once every 30 seconds) and when a settings page is opened by a link, so a role changed by someone else shows without a reload.
 
 ## How request state is kept
 
 Next.js renders only the segments that changed on a client-side navigation, in a new server request in which the root layout never runs. Shell state therefore cannot be set up by a layout. The project registers a factory once, when its code loads (`registerShellState` in `apps/web/src/request.ts`), and the runtime builds the session, locale and messages on first use in each request, inside React's per-request cache. Nothing is kept between requests, so one visitor can never be shown another's session. The registration is shared by every copy of the runtime in the process, so a dependency tree that installs the package twice still works.
 
-## Colour scheme
+## Color scheme
 
-The user menu offers system, light and dark, set up the way the shadcn/ui dark-mode guide for Next.js sets it up: `next-themes` with `attribute="class"`, `defaultTheme="system"` and `enableSystem`, wrapped by `apps/web/src/components/theme-provider.tsx` and mounted in the root layout. The choice is kept in local storage and put on `<html>` as the `dark` class before first paint, so there is no flash. `<html>` carries `suppressHydrationWarning` because that class is the one thing the server cannot know. Colours are CSS variables with light values in `:root` and dark values in `.dark`, in `packages/ui/src/styles/globals.css`, so a component added later by the shadcn CLI themes correctly in both.
+The user menu offers system, light and dark, set up the way the shadcn/ui dark-mode guide for Next.js sets it up: `next-themes` with `attribute="class"`, `defaultTheme="system"` and `enableSystem`, wrapped by `apps/web/src/components/theme-provider.tsx` and mounted in the root layout. The choice is kept in local storage and put on `<html>` as the `dark` class before first paint, so there is no flash. `<html>` carries `suppressHydrationWarning` because that class is the one thing the server cannot know. Colors are CSS variables with light values in `:root` and dark values in `.dark`, in `packages/ui/src/styles/globals.css`, so a component added later by the shadcn CLI themes correctly in both.
 
 ## Text
 
@@ -170,7 +170,7 @@ The project's own pages can use every installed contract at once: `gen` writes `
 
 ## UI components (`packages/ui`)
 
-`@stack/ui` is a shadcn/ui package, set up the way shadcn's monorepo guide lays it out: Tailwind CSS 4, the `base-nova` style on Base UI, the `neutral` base colour, `lucide-react` icons and `class-variance-authority`. Both `packages/ui` and `apps/web` have a `components.json` with the same style, base colour and icon library, so the documented command works unchanged:
+`@stack/ui` is a shadcn/ui package, set up the way shadcn's monorepo guide lays it out: Tailwind CSS 4, the `base-nova` style on Base UI, the `neutral` base color, `lucide-react` icons and `class-variance-authority`. Both `packages/ui` and `apps/web` have a `components.json` with the same style, base color and icon library, so the documented command works unchanged:
 
 ```
 cd apps/web
@@ -201,11 +201,11 @@ There is no barrel file; a component the CLI adds later is used exactly like the
 
 Shipped from the shadcn registry, unchanged: `alert`, `avatar`, `badge`, `button`, `card`, `checkbox`, `dialog`, `dropdown-menu`, `input`, `label`, `select`, `sheet`, `skeleton`, `sonner`, `table`, `tabs`, `textarea`. Toasts are shadcn's `sonner`: mount `Toaster` from `@stack/ui/components/sonner` once (the root layout does) and call `toast.success(...)` or `toast.error(...)` from `@stack/ui/lib/toast`.
 
-Stacks' own components, for what the shell needs and shadcn has no equivalent of, built on the shadcn ones and kept beside them: `PageHeader`, `EmptyState`, `FormField` (label, control, hint and error wired for assistive technology), `Notice` (an `Alert` with an icon, a tone and a title), `StatusBadge` (a `Badge` coloured by what it reports), `UserAvatar`, `DialogCloseButton` (a close button with a label you supply) and `Icon` (maps the names a module gives in `nav[].icon` to lucide icons).
+Stacks' own components, for what the shell needs and shadcn has no equivalent of, built on the shadcn ones and kept beside them: `PageHeader`, `EmptyState`, `FormField` (label, control, hint and error wired for assistive technology), `Notice` (an `Alert` with an icon, a tone and a title), `StatusBadge` (a `Badge` colored by what it reports), `UserAvatar`, `DialogCloseButton` (a close button with a label you supply) and `Icon` (maps the names a module gives in `nav[].icon` to lucide icons).
 
 These components use Base UI, so a trigger that renders another element takes `render`, not `asChild`: `<DropdownMenuItem render={<Link href="/settings" />}>`. A `Select` is given `items` so the trigger can show the chosen label.
 
-Colours, radii and fonts are CSS variables in `styles/globals.css`, with light and dark values. Editing them restyles every module at once.
+Colors, radii and fonts are CSS variables in `styles/globals.css`, with light and dark values. Editing them restyles every module at once.
 
 ## What `gen` writes for the web app
 

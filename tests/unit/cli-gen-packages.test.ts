@@ -7,6 +7,7 @@ import {
   IMPLICIT_VERSIONS,
   genAppDependencies,
   genModulePackages,
+  implicitPackageNames,
 } from '../../src/cli/gen/index.js';
 
 const base = {
@@ -159,6 +160,13 @@ describe('genModulePackages', () => {
     const server = JSON.parse(genModulePackages(p)['modules/shop/server/package.json']);
     expect(server.dependencies['@stack/db']).toBe('*');
     expect(server.dependencies['@modules/shop-contract']).toBe('*');
+  });
+
+  test('every server package gets zod, for the schema of its options', async () => {
+    const p = await project({ synthetic: [full()] });
+    const server = JSON.parse(genModulePackages(p)['modules/shop/server/package.json']);
+    expect(server.dependencies.zod).toBe(IMPLICIT_VERSIONS.zod);
+    expect(implicitPackageNames('server', 'shop')).toContain('zod');
   });
 
   test('skips parts whose folder does not exist and defaults the server entry', async () => {

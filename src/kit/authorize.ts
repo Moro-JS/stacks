@@ -31,7 +31,7 @@ export function assertKnownPermission(
 }
 
 /**
- * The organisation-side role of a signed-in caller when no module provides `tenant`. Reserved: it
+ * The organization-side role of a signed-in caller when no module provides `tenant`. Reserved: it
  * is never held once tenancy is installed, and a tenant provider may not name a role `self`.
  */
 export const SELF_ROLE = 'self';
@@ -40,7 +40,7 @@ export const SELF_ROLE = 'self';
 export interface PermissionScope {
   /** Permissions declared as platform-wide: only the platform role can grant them. */
   platform?: ReadonlySet<string>;
-  /** Every declared permission (platform and organisation). */
+  /** Every declared permission (platform and organization). */
   known?: ReadonlySet<string>;
   log?: KitLogger;
 }
@@ -48,11 +48,11 @@ export interface PermissionScope {
 export interface ResolvedRole {
   /** The user-level role from `identity.getRole`, `'user'` when there is none. */
   platformRole: string;
-  /** The role in the organisation the request is for; null without tenancy or an organisation. */
+  /** The role in the organization the request is for; null without tenancy or an organization. */
   orgRole: string | null;
   /**
    * What the caller may do, sorted and de-duplicated, safe to show: `['*']` only when the platform
-   * role grants `'*'`. An organisation `'*'` is expanded to the non-platform permissions.
+   * role grants `'*'`. An organization `'*'` is expanded to the non-platform permissions.
    */
   permissions: readonly string[];
   /** The one rule `authorize` applies; see `resolveRole`. */
@@ -61,8 +61,8 @@ export interface ResolvedRole {
 
 /**
  * The one rule for "what may this caller do". A caller holds a platform role and, in an
- * organisation, an organisation role at once. A platform permission is satisfied by the platform
- * role alone (an organisation owner's `'*'` never reaches it); any other permission by either
+ * organization, an organization role at once. A platform permission is satisfied by the platform
+ * role alone (an organization owner's `'*'` never reaches it); any other permission by either
  * role. `authorize` and the session route both use it so they can never disagree.
  */
 export async function resolveRole(
@@ -103,7 +103,7 @@ export async function resolveRole(
       if (permission !== '*') {
         if (!platform.has(permission)) granted.add(permission);
       } else if (platform.size === 0 || !scope.known) {
-        // Nothing is platform-wide, so '*' is exactly what the organisation role grants.
+        // Nothing is platform-wide, so '*' is exactly what the organization role grants.
         granted.add('*');
       } else {
         for (const known of scope.known) if (!platform.has(known)) granted.add(known);
@@ -125,7 +125,7 @@ export function createAuthorizer(options: AuthorizerOptions): Authorize {
     // 1. Throws 401.
     const who = identity.require(req);
 
-    // 2. The caller's platform role and organisation role, merged.
+    // 2. The caller's platform role and organization role, merged.
     const { platformRole, orgRole, can } = await resolveRole(roles, capabilities, req, {
       platform,
       known,
@@ -136,7 +136,7 @@ export function createAuthorizer(options: AuthorizerOptions): Authorize {
     if (!can(permission)) {
       log?.debug(
         `Denied "${permission}" to user ${who.user.id}: platform role "${platformRole}", ` +
-          `organisation role ${orgRole === null ? 'none' : `"${orgRole}"`}`
+          `organization role ${orgRole === null ? 'none' : `"${orgRole}"`}`
       );
       throw forbidden();
     }

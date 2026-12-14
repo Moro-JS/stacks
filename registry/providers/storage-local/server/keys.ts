@@ -30,6 +30,7 @@ export function assertValidKey(key: unknown): asserts key is string {
 export function pathFor(root: string, key: string): string {
   assertValidKey(key);
   const full = resolve(root, ...key.split('/'));
-  if (!full.startsWith(root + sep)) throw new Error('storage-local: invalid key (outside the folder)');
+  if (!full.startsWith(root + sep))
+    throw new Error('storage-local: invalid key (outside the folder)');
   return full;
 }

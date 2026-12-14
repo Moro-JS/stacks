@@ -16,9 +16,9 @@ import * as svc from './service.js';
 type Handlers = RouteHandlers<typeof contract>;
 
 const ORG_PATH = /^\/api\/tenancy\/orgs\/([^/?#]+)/;
-// Ids are varchar(36); anything longer cannot name an organisation.
+// Ids are varchar(36); anything longer cannot name an organization.
 const MAX_ID = 36;
-// A browser cannot send a header on a page navigation, so it names its organisation in a cookie.
+// A browser cannot send a header on a page navigation, so it names its organization in a cookie.
 const ORG_COOKIE = 'stack_org';
 
 const iso = (d: Date): string => d.toISOString();
@@ -82,7 +82,7 @@ function headerValue(req: StackRequest, name: string): string | undefined {
   return typeof value === 'string' && value.trim() !== '' ? value.trim() : undefined;
 }
 
-/** The organisation a `/api/tenancy/orgs/:id…` URL is about, if the URL is one. */
+/** The organization a `/api/tenancy/orgs/:id…` URL is about, if the URL is one. */
 function orgInPath(req: StackRequest): string | undefined {
   const url = String(req.path ?? req.url ?? '');
   const match = ORG_PATH.exec(url);
@@ -94,7 +94,7 @@ function orgInPath(req: StackRequest): string | undefined {
   }
 }
 
-/** The organisation the browser last chose, from the `stack_org` cookie. */
+/** The organization the browser last chose, from the `stack_org` cookie. */
 function orgInCookie(req: StackRequest): string | undefined {
   const raw = req.headers?.cookie;
   const header = Array.isArray(raw) ? raw.join('; ') : raw;
@@ -106,7 +106,7 @@ function orgInCookie(req: StackRequest): string | undefined {
     try {
       value = decodeURIComponent(value);
     } catch {
-      // Use the raw text; it will not match an organisation.
+      // Use the raw text; it will not match an organization.
     }
     return value !== '' ? value : undefined;
   }
@@ -136,7 +136,7 @@ export default defineModule({
     const inviteTtlHours = Number.isFinite(ttlHours) && ttlHours > 0 ? ttlHours : 72;
     const appUrl = (ctx.env.APP_URL ?? '').replace(/\/+$/, '');
 
-    // The organisation each request is for, remembered for the life of the request. Keyed by the
+    // The organization each request is for, remembered for the life of the request. Keyed by the
     // request so no other module's view of it changes.
     const resolved = new WeakMap<object, TenantContext | null>();
 
@@ -174,7 +174,7 @@ export default defineModule({
         return membership ? { orgId: membership.orgId, role: membership.role } : null;
       }
 
-      // The cookie is a preference, not a claim: one that names an organisation the caller is not
+      // The cookie is a preference, not a claim: one that names an organization the caller is not
       // in (left, removed, forged) is ignored, so a stale cookie never breaks the session.
       const preferred = orgInCookie(req);
       if (preferred !== undefined && preferred.length <= MAX_ID) {
@@ -196,7 +196,7 @@ export default defineModule({
         },
         error => {
           // No tenant is the safe answer: permissions then fall back to the user-level role.
-          ctx.log.error('Could not resolve the request organisation', error);
+          ctx.log.error('Could not resolve the request organization', error);
           resolved.set(req, null);
           next();
         }
@@ -226,7 +226,7 @@ export default defineModule({
 
       async getOrg({ params }) {
         const org = await svc.getOrg(db, params.id);
-        if (!org) throw notFound('Organisation not found');
+        if (!org) throw notFound('Organization not found');
         return toOrg(org);
       },
 
@@ -256,7 +256,7 @@ export default defineModule({
 
       async updateMemberRole({ req, params, body }) {
         const current = await svc.getMembership(db, params.id, params.userId);
-        if (!current) throw notFound('Not a member of this organisation');
+        if (!current) throw notFound('Not a member of this organization');
         if (body.role === 'owner' || current.role === 'owner') requireOwnerOf(req);
         const updated = await svc.updateMemberRole(db, {
           orgId: params.id,
@@ -336,7 +336,7 @@ export default defineModule({
           }
         );
         const org = await svc.getOrg(db, member.orgId);
-        if (!org) throw notFound('Organisation not found');
+        if (!org) throw notFound('Organization not found');
         return toOrg(org);
       },
 

@@ -3,7 +3,7 @@ import { getSession, serverClientOptions } from '@morojs/stacks/web/react';
 import { contract } from '@modules/tenancy-contract';
 import { OrgSwitcherMenu } from './org-switcher-menu';
 
-/** Fills `shell.header`: the organisation the caller is working in, and the way to change it. */
+/** Fills `shell.header`: the organization the caller is working in, and the way to change it. */
 export default async function OrgSwitcher() {
   const session = await getSession();
   if (!session.user || !session.org) return null;

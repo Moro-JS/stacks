@@ -7,7 +7,7 @@ export default defineWebModule({
     {
       id: 'organisation',
       label: 'tenancy.settings.organisation',
-      href: '/settings/organisation',
+      href: '/settings/organization',
       scope: 'org',
       permission: 'org:manage',
       order: 10,

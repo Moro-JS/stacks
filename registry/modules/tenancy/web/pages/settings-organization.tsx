@@ -8,7 +8,7 @@ import { PageHeader } from '@stack/ui/components/page-header';
 import { contract } from '@modules/tenancy-contract';
 import { RenameOrgForm } from '../components/rename-org-form';
 
-export default async function OrganisationSettingsPage() {
+export default async function OrganizationSettingsPage() {
   const t = await getT();
   const session = await getSession();
   if (!session.org) {
@@ -33,7 +33,7 @@ export default async function OrganisationSettingsPage() {
       </>
     );
   }
-  // Always the organisation the request is for, never one named by the visitor.
+  // Always the organization the request is for, never one named by the visitor.
   const api = createServerClient({ tenancy: contract }, await serverClientOptions());
   const org = await api.tenancy.getOrg({ params: { id: session.org.id } });
   return (

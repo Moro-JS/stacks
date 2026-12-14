@@ -102,7 +102,7 @@ export function createRealtime(options: RealtimeOptions = {}) {
       });
 
       hub.defineBuiltIn('user', (who, room) => room === `user:${who.user.id}`);
-      // Only when tenancy can say who belongs to an organisation; otherwise `org:` stays
+      // Only when tenancy can say who belongs to an organization; otherwise `org:` stays
       // undefined and is refused like any other room nobody defined.
       if (typeof tenant?.roleIn === 'function') {
         const roleIn = tenant.roleIn.bind(tenant);
@@ -182,7 +182,7 @@ function registerEndpoint(
   };
 
   // Refuse an unauthenticated upgrade with HTTP 401 before a socket exists. The check in
-  // `connection` below stays as the second line of defence, for a process whose upgrade hook
+  // `connection` below stays as the second line of defense, for a process whose upgrade hook
   // did not run.
   ctx.onUpgrade(ENDPOINT, async headers => {
     const result = await authenticate(headers);
@@ -257,8 +257,8 @@ function registerEndpoint(
     },
   });
 
-  // Rooms are authorised when a socket joins and a session can end at any time, so both are
-  // asked again on a cadence: a person removed from an organisation stops receiving its events,
+  // Rooms are authorized when a socket joins and a session can end at any time, so both are
+  // asked again on a cadence: a person removed from an organization stops receiving its events,
   // and a signed-out browser loses its socket. Sockets are checked as they fall due, a bounded
   // number per tick, so a pod with many sockets never checks them all at once.
   const tickMs = Math.min(2000, Math.max(50, Math.round(recheckMs / 100)));

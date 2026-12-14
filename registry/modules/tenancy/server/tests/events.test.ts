@@ -63,7 +63,7 @@ describe('with a worker and a mailer', () => {
   });
   afterAll(stop);
 
-  test('auth.user.created creates the personal organisation, and a first request adds no second', async () => {
+  test('auth.user.created creates the personal organization, and a first request adds no second', async () => {
     await emitAsAuth('auth.user.created', {
       userId: 'u-eve',
       email: 'eve@example.test',
@@ -109,7 +109,7 @@ describe('with a worker and a mailer', () => {
     expect(eventsNamed('tenancy.org.created')).toHaveLength(1);
   });
 
-  test('creating an organisation delivers tenancy.org.created', async () => {
+  test('creating an organization delivers tenancy.org.created', async () => {
     const reply = await call('POST', '/orgs', { user: alice, body: { name: 'Acme' } });
     const id = reply.body.data.id;
     await waitFor(() => eventsNamed('tenancy.org.created').some(e => e.payload.orgId === id));

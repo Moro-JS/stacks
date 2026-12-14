@@ -42,6 +42,23 @@ function parseInput(schema: z.ZodType, value: unknown, issues: ErrorDetail[]): u
   return undefined;
 }
 
+/**
+ * Makes the error behind an unexpected 500 readable as `req.stackError`: non-enumerable, so it
+ * is never serialised, and never part of the response.
+ */
+function exposeError(req: StackRequest, error: unknown): void {
+  try {
+    Object.defineProperty(req, 'stackError', {
+      value: error,
+      enumerable: false,
+      configurable: true,
+      writable: true,
+    });
+  } catch {
+    // A frozen request: the response is unaffected.
+  }
+}
+
 export function mountRoute(env: RouteEnv, spec: RouteSpec): void {
   const where = `${spec.module} ${spec.method} ${spec.path}`;
 
@@ -77,6 +94,9 @@ export function mountRoute(env: RouteEnv, spec: RouteSpec): void {
       res.status(200).json({ success: true, data: data === undefined ? null : data });
     } catch (err) {
       const { status, body } = toErrorResponse(err, env.log, where);
+      // The client gets the generic body only. Code already listening on the response
+      // (a tracing middleware's 'finish' listener) can read the real error from the request.
+      if (status >= 500) exposeError(req, err);
       res.status(status).json(body);
     }
   };

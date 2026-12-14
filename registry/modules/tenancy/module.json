@@ -1,8 +1,9 @@
 {
   "name": "tenancy",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "kind": "feature",
-  "description": "Organisations, memberships and invites.",
+  "title": "Organizations & teams",
+  "description": "Organizations, memberships and invites.",
   "stacks": "^1.0.0",
   "provides": ["tenant"],
   "requires": ["db", "identity"],
@@ -39,7 +40,8 @@
       "register": "./web/register.ts",
       "routes": {
         "/orgs": "./web/pages/orgs.tsx",
-        "/settings/organisation": "./web/pages/settings-organisation.tsx",
+        "/settings/organization": "./web/pages/settings-organization.tsx",
+        "/settings/organisation": "./web/pages/legacy-settings-redirect.tsx",
         "/settings/members": "./web/pages/settings-members.tsx",
         "/settings/invites": "./web/pages/settings-invites.tsx",
         "/invites/accept": "./web/pages/accept-invite.tsx"

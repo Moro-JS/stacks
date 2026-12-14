@@ -174,3 +174,86 @@ export function resolveEnv(
   if (problems.length > 0) throw new StackBootError('Environment is incomplete', problems);
   return result;
 }
+
+const isPlain = (v: unknown): v is object =>
+  typeof v === 'object' &&
+  v !== null &&
+  (Array.isArray(v) || [Object.prototype, null].includes(Object.getPrototypeOf(v)));
+
+function deepFreeze<T>(value: T, seen = new Set<unknown>()): T {
+  if (!isPlain(value) || seen.has(value)) return value;
+  seen.add(value);
+  for (const child of Object.values(value)) deepFreeze(child, seen);
+  return Object.freeze(value);
+}
+
+const EMPTY_OPTIONS: Readonly<Record<string, never>> = Object.freeze({});
+
+/**
+ * Step 5b: every module's `config.modules` entry parsed with its schema. Every failure is
+ * collected into one error. Returns the parsed options by module name.
+ */
+export function resolveOptions(
+  all: readonly PlannedModule[],
+  config: { modules?: Record<string, unknown> } | undefined
+): Map<string, unknown> {
+  const problems: string[] = [];
+  const entries = config?.modules;
+  if (entries !== undefined && (entries === null || typeof entries !== 'object')) {
+    throw new StackBootError('Invalid module options', ['config.modules must be an object']);
+  }
+  const installed = all.map(m => m.manifest.name);
+  for (const key of Object.keys(entries ?? {})) {
+    if (!installed.includes(key)) {
+      problems.push(
+        `config.modules names "${key}", which is not an installed module (installed: ${installed.join(', ') || 'none'})`
+      );
+    } else if (!all.find(m => m.manifest.name === key)!.definition.options) {
+      problems.push(`config.modules names "${key}", which declares no options`);
+    }
+  }
+  const result = new Map<string, unknown>();
+  for (const m of all) {
+    const name = m.manifest.name;
+    const schema = m.definition.options;
+    if (!schema) {
+      result.set(name, EMPTY_OPTIONS);
+      continue;
+    }
+    const given = entries && Object.prototype.hasOwnProperty.call(entries, name);
+    const parsed = schema.safeParse(given ? entries![name] : undefined);
+    if (parsed.success) {
+      result.set(name, deepFreeze(parsed.data ?? EMPTY_OPTIONS));
+      continue;
+    }
+    const where = `config.modules.${name}`;
+    if (!given) {
+      // Nothing configured and the schema does not accept `undefined`: say which options are
+      // missing, found by offering an empty object.
+      const probe = schema.safeParse({});
+      const missing = probe.success
+        ? []
+        : probe.error.issues.map(i => ({ path: i.path.map(String).join('.'), message: i.message }));
+      if (probe.success || missing.length === 0 || missing.every(m => m.path === '')) {
+        problems.push(
+          `module "${name}" needs options: set ${where} in stack.config.ts (${probe.success ? 'an empty object {} uses the defaults' : parsed.error.issues[0]?.message})`
+        );
+      } else {
+        for (const m of missing) {
+          problems.push(
+            `module "${name}" option "${m.path}" is required: set it under ${where} in stack.config.ts (${m.message})`
+          );
+        }
+      }
+      continue;
+    }
+    for (const issue of parsed.error.issues) {
+      const path = issue.path.map(String).join('.');
+      problems.push(
+        `module "${name}" option ${path ? `"${path}"` : '(the whole value)'}: ${issue.message}`
+      );
+    }
+  }
+  if (problems.length > 0) throw new StackBootError('Invalid module options', problems);
+  return result;
+}

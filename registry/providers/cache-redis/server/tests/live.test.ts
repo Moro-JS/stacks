@@ -55,6 +55,25 @@ describe.skipIf(!live)('cache-redis against a live Redis server', () => {
     expect(await a.get('k')).toBeNull();
   });
 
+  test('increment is atomic across separate connections and sets the expiry once', async () => {
+    const p = uniquePrefix('incr');
+    const caches = await Promise.all(
+      [1, 2, 3].map(async () => createRedisCache({ client: await connect(), prefix: p }))
+    );
+    const results = await Promise.all(
+      Array.from({ length: 150 }, (_, i) => caches[i % 3]!.increment!('n', { ttlSeconds: 100 }))
+    );
+    expect(new Set(results).size).toBe(150);
+    expect(Math.max(...results)).toBe(150);
+    const client = await connect();
+    expect(await client.get(`${p}n`)).toBe('150');
+    expect(await client.get('n')).toBeNull();
+    const raw = client as unknown as { ttl(key: string): Promise<number> };
+    const ttl = await raw.ttl(`${p}n`);
+    expect(ttl).toBeGreaterThan(90);
+    expect(ttl).toBeLessThanOrEqual(100);
+  });
+
   test('a different prefix is a different cache', async () => {
     const client = await connect();
     const a = createRedisCache({ client, prefix: uniquePrefix('iso-a') });

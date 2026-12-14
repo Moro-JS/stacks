@@ -207,7 +207,7 @@ describe('createShell', () => {
     expect(ids(session({ permissions: ['*'] }))).toContain('admin');
   });
 
-  test('settings are grouped by scope, and org panels need an organisation', () => {
+  test('settings are grouped by scope, and org panels need an organization', () => {
     const personal = shell.settings(session());
     expect(personal.user.map(p => p.id)).toEqual(['profile', 'plan', 'profile']);
     expect(personal.user.map(p => p.module)).toEqual(['beta', 'alpha', 'alpha']);

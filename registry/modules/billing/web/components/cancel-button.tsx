@@ -16,7 +16,7 @@ import { Notice } from '@stack/ui/components/notice';
 import { useState } from 'react';
 import { billingApi, useBillingAction } from '../lib/use-billing-action';
 
-/** Asks first: cancelling schedules the end of the plan, which is easy to undo but easy to regret. */
+/** Asks first: canceling schedules the end of the plan, which is easy to undo but easy to regret. */
 export function CancelButton({ planName, endsOn }: { planName: string; endsOn: string | null }) {
   const t = useT();
   const [open, setOpen] = useState(false);

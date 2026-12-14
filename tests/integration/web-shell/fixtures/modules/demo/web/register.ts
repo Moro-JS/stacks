@@ -20,7 +20,7 @@ export default defineWebModule({
       href: '/settings/demo',
       scope: 'user',
     },
-    // Listed under Personal here, because the fixture's session has no organisation.
+    // Listed under Personal here, because the fixture's session has no organization.
     { id: 'plan', label: 'demo.settings.plan', href: '/settings/plan', scope: 'auto', order: 50 },
   ],
   fills: [

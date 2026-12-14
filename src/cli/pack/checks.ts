@@ -55,7 +55,8 @@ export async function checkManifest(dir: string): Promise<ManifestOutcome> {
   }
   let manifest: Manifest;
   try {
-    manifest = parseManifest(raw);
+    // Authoring: an unknown key is a typo, so it is an error here and nowhere else.
+    manifest = parseManifest(raw, { strict: true });
   } catch (err) {
     for (const l of (err as Error).message.split('\n').slice(1)) {
       const m = /^\s*- ([^:]+): (.*)$/.exec(l);
@@ -77,6 +78,12 @@ export async function checkManifest(dir: string): Promise<ManifestOutcome> {
     fail('description', 'a published module needs a description');
   else if (/[\r\n]/.test(manifest.description.trim()) || manifest.description.length > 120) {
     fail('description', 'the description must be one line of at most 120 characters');
+  }
+  if (manifest.title === undefined || manifest.title.trim() === '') {
+    fail(
+      'title',
+      'a published module needs a title: a plain-language name of at most 40 characters'
+    );
   }
   if (manifest.publisher.trim() === '') fail('publisher', 'a published module needs a publisher');
   if (!isSpdxExpression(manifest.license)) {

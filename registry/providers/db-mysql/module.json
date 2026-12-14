@@ -1,8 +1,9 @@
 {
   "name": "db-mysql",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "kind": "provider",
   "slot": "db",
+  "title": "MySQL",
   "description": "MySQL 8 through Drizzle.",
   "stacks": "^1.0.0",
   "provides": ["db"],

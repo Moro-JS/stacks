@@ -26,7 +26,7 @@ import type { StripeClient } from '../provider.js';
 
 // The grants the module suggests, as a project's role map would have them after `gen`: the
 // platform role `user` is granted nothing, so what decides is `self` without tenancy and the
-// organisation role with it.
+// organization role with it.
 export const roles: Record<string, string[]> = {
   ...manifest.defaultRoles,
   owner: ['*'],
@@ -81,7 +81,7 @@ const identityModule = defineModule({
   },
 });
 
-/** Resolves the organisation from `x-test-org` and the caller's role in it from `x-test-role`. */
+/** Resolves the organization from `x-test-org` and the caller's role in it from `x-test-role`. */
 const tenantModule = defineModule({
   manifest: {
     ...base,
@@ -247,7 +247,7 @@ export function captureLogger(into: Logged[]): KitLogger {
 export interface BootOptions {
   process: StackProcess;
   port: number;
-  /** Install the tenant stand-in: the subject becomes the organisation. */
+  /** Install the tenant stand-in: the subject becomes the organization. */
   tenant?: boolean;
   /** A different role map, to show what a grant is worth. */
   roles?: Record<string, string[]>;
@@ -255,6 +255,8 @@ export interface BootOptions {
   stripe?: FakeStripe;
   env?: Record<string, string | undefined>;
   logger?: KitLogger;
+  /** The app's `stack.config.ts`, e.g. `{ modules: { billing: { plans: [...] } } }`. */
+  config?: { modules?: Record<string, unknown> };
 }
 
 export async function boot(options: BootOptions): Promise<Stack> {
@@ -269,6 +271,7 @@ export async function boot(options: BootOptions): Promise<Stack> {
     modules,
     db,
     roles: options.roles ?? roles,
+    config: options.config,
     logger: options.logger,
     env: {
       DATABASE_URL: process.env.DATABASE_URL,

@@ -454,7 +454,7 @@ describe('deleteJob', () => {
   });
 
   test('a pending job a worker takes at the same moment is either deleted or left running', async () => {
-    // Whoever the database serialises first wins; the loser must not leave a half state.
+    // Whoever the database serializes first wins; the loser must not leave a half state.
     for (let i = 0; i < 6; i++) {
       probe.fail = false;
       const id = await seed({ name: 'probe.work', maxAttempts: 1 });

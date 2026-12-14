@@ -78,7 +78,7 @@ describe('entitlements for a user', () => {
     }
   });
 
-  test('a subscription for a plan no longer in the catalogue grants nothing', async () => {
+  test('a subscription for a plan no longer in the catalog grants nothing', async () => {
     await call(USER_PORT, 'POST', '/subscribe', { user: alice, body: { plan: 'pro' } });
     await testDb.update(subscriptions).set({ plan: 'retired' });
     const reply = await callModule(USER_PORT, 'gate', '/plan', { user: alice });
@@ -91,15 +91,15 @@ describe('entitlements for a user', () => {
   });
 });
 
-describe('entitlements for an organisation', () => {
+describe('entitlements for an organization', () => {
   const owner = (org: string) => ({ user: alice, org, role: 'owner' });
 
-  test('follow the organisation the request is for', async () => {
+  test('follow the organization the request is for', async () => {
     await call(ORG_PORT, 'POST', '/subscribe', { ...owner('org-1'), body: { plan: 'team' } });
 
     const inOrg1 = await callModule(ORG_PORT, 'gate', '/plan', owner('org-1'));
     expect(inOrg1.body.data).toMatchObject({ plan: 'team', apiAccess: true });
-    // The same user, working in another organisation, is on that organisation's plan.
+    // The same user, working in another organization, is on that organization's plan.
     const inOrg2 = await callModule(ORG_PORT, 'gate', '/plan', owner('org-2'));
     expect(inOrg2.body.data).toMatchObject({ plan: 'free', apiAccess: false });
     // A teammate of org-1 gets what org-1 pays for.
@@ -109,7 +109,7 @@ describe('entitlements for an organisation', () => {
       role: 'member',
     });
     expect(teammate.status).toBe(200);
-    // A user's own subscription id never leaks into the organisation: with no org, free.
+    // A user's own subscription id never leaks into the organization: with no org, free.
     expect((await callModule(ORG_PORT, 'gate', '/plan', { user: alice })).body.data.plan).toBe(
       'free'
     );

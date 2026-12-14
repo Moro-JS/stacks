@@ -63,7 +63,7 @@ describe('authorize', () => {
     expect(await outcome(authorize(req(), 'org:read'))).toBe('401');
   });
 
-  test("an organisation permission comes through the organisation's role", async () => {
+  test("an organization permission comes through the organization's role", async () => {
     const authorize = createAuthorizer({ roles, known, capabilities: { identity, tenant } });
     const as = (role: string) => req({ 'x-user': 'u', 'x-org': 'o1', 'x-org-role': role });
     expect(await outcome(authorize(as('member'), 'org:read'))).toBe('allowed');
@@ -71,7 +71,7 @@ describe('authorize', () => {
     expect(await outcome(authorize(as('admin'), 'org:manage'))).toBe('allowed');
   });
 
-  test('a platform role grants its permissions inside an organisation where the caller is a plain member', async () => {
+  test('a platform role grants its permissions inside an organization where the caller is a plain member', async () => {
     const withRole = { ...identity, getRole: (r: any) => r.headers['x-role'] ?? null };
     const authorize = createAuthorizer({
       roles: { ...roles, operator: ['jobs:inspect'] },
@@ -82,7 +82,7 @@ describe('authorize', () => {
     expect(await outcome(authorize(r, 'jobs:inspect'))).toBe('allowed');
     expect(await outcome(authorize(r, 'org:read'))).toBe('allowed');
     expect(await outcome(authorize(r, 'org:manage'))).toBe('403');
-    // An organisation admin without the platform role does not get the platform permission.
+    // An organization admin without the platform role does not get the platform permission.
     const admin = req({ 'x-user': 'u', 'x-org': 'o1', 'x-org-role': 'admin' });
     expect(await outcome(authorize(admin, 'jobs:inspect'))).toBe('403');
   });
@@ -98,13 +98,13 @@ describe('authorize', () => {
       capabilities: { identity: withRole, tenant },
     });
 
-    test("an organisation owner's '*' does not reach a platform permission", async () => {
+    test("an organization owner's '*' does not reach a platform permission", async () => {
       const r = req({ 'x-user': 'u', 'x-org': 'o1', 'x-org-role': 'owner' });
       expect(await outcome(authorize(r, 'jobs:inspect'))).toBe('403');
       expect(await outcome(authorize(r, 'org:manage'))).toBe('allowed');
     });
 
-    test('a platform role holding it is allowed while a plain member of the organisation', async () => {
+    test('a platform role holding it is allowed while a plain member of the organization', async () => {
       const r = req({ 'x-user': 'u', 'x-role': 'operator', 'x-org': 'o', 'x-org-role': 'member' });
       expect(await outcome(authorize(r, 'jobs:inspect'))).toBe('allowed');
     });
@@ -114,7 +114,7 @@ describe('authorize', () => {
       expect(await outcome(authorize(r, 'jobs:inspect'))).toBe('allowed');
     });
 
-    test("resolveRole expands an organisation '*' to the non-platform permissions only", async () => {
+    test("resolveRole expands an organization '*' to the non-platform permissions only", async () => {
       const r = req({ 'x-user': 'u', 'x-org': 'o', 'x-org-role': 'owner' });
       const resolved = await resolveRole(
         { ...roles, operator: ['jobs:inspect'] },
@@ -144,7 +144,7 @@ describe('authorize', () => {
     expect(await outcome(authorize(platform, 'org:manage'))).toBe('allowed');
   });
 
-  test('role source: identity.getRole when tenancy is absent or the request has no organisation', async () => {
+  test('role source: identity.getRole when tenancy is absent or the request has no organization', async () => {
     const withRole = { ...identity, getRole: (r: any) => r.headers['x-role'] ?? null };
     const authorize = createAuthorizer({
       roles,
@@ -206,8 +206,8 @@ describe('authorize', () => {
       authorize(req({ 'x-user': 'u', 'x-org': 'o1', 'x-org-role': 'owner' }), 'org:manage')
     );
     expect(lines).toEqual([
-      'Denied "org:manage" to user u: platform role "user", organisation role "member"',
-      'Denied "org:manage" to user u: platform role "user", organisation role none',
+      'Denied "org:manage" to user u: platform role "user", organization role "member"',
+      'Denied "org:manage" to user u: platform role "user", organization role none',
     ]);
   });
 

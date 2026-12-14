@@ -112,9 +112,7 @@ describe('shouldHideLine', () => {
       true
     );
     expect(shouldHideLine(ansi('DEBUG', 'Moro:Router', 'details'))).toBe(true);
-    expect(shouldHideLine('2026-12-13 16:59:34 INFO  [Moro:Init] plain text, no colour')).toBe(
-      true
-    );
+    expect(shouldHideLine('2026-12-13 16:59:34 INFO  [Moro:Init] plain text, no color')).toBe(true);
   });
 
   test('keeps warnings and errors from any context', () => {

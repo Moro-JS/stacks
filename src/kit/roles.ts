@@ -8,7 +8,7 @@ export type RoleLayer = Record<string, RoleGrant>;
 
 const ROLE_NAME = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
 
-const normalise = (permissions: Iterable<string>): string[] => {
+const normalize = (permissions: Iterable<string>): string[] => {
   const set = new Set(permissions);
   if (set.has('*')) return ['*'];
   return [...set].sort();
@@ -49,7 +49,7 @@ export function defineRoles(...layers: RoleLayer[]): Roles {
     }
   });
   const out: Roles = {};
-  for (const role of [...acc.keys()].sort()) out[role] = normalise(acc.get(role)!);
+  for (const role of [...acc.keys()].sort()) out[role] = normalize(acc.get(role)!);
   return out;
 }
 
@@ -66,6 +66,6 @@ export function collectDefaultRoles(
     }
   }
   const out: Record<string, string[]> = {};
-  for (const role of [...acc.keys()].sort()) out[role] = normalise(acc.get(role)!);
+  for (const role of [...acc.keys()].sort()) out[role] = normalize(acc.get(role)!);
   return out;
 }

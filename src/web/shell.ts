@@ -73,13 +73,13 @@ export function createShell(modules: readonly WebModule[]): Shell {
 
   const settings = (session: ShellSession): SettingsGroups => {
     const visible = pick(allSettings, session).sort(byOrder);
-    // `auto` follows the request: the organisation's group when there is one, else personal.
+    // `auto` follows the request: the organization's group when there is one, else personal.
     const groupOf = (p: (typeof visible)[number]): 'user' | 'org' =>
       p.scope === 'auto' ? (session.org ? 'org' : 'user') : p.scope;
     const resolved = visible.map((p): ResolvedSettingsPanel => ({ ...p, scope: groupOf(p) }));
     return {
       user: resolved.filter(p => p.scope === 'user'),
-      // Organisation panels mean nothing without an organisation in the request.
+      // Organization panels mean nothing without an organization in the request.
       org: session.org ? resolved.filter(p => p.scope === 'org') : [],
     };
   };

@@ -10,7 +10,7 @@ function initialsOf(name: string): string {
   return `${first}${last}`.toUpperCase()
 }
 
-/** An Avatar for a person: their picture, or their initials, labelled with their name. */
+/** An Avatar for a person: their picture, or their initials, labeled with their name. */
 function UserAvatar({
   name,
   src,

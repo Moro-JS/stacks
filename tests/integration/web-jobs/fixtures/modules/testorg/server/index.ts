@@ -1,7 +1,7 @@
 import { defineModule, forbidden, type StackRequest } from '@morojs/stacks/kit';
 import manifest from '../module.json' with { type: 'json' };
 
-// The cookie is `test_org=<role>`: the caller's role in one fixed organisation. Anyone can forge
+// The cookie is `test_org=<role>`: the caller's role in one fixed organization. Anyone can forge
 // it, so this module exists only for the proof and must never be installed in a real project.
 const ORG = 'org-fixture';
 

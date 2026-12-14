@@ -1,10 +1,15 @@
 import { afterAll, beforeEach, describe, expect, test } from 'vitest';
 import { eq } from '@stack/db';
 import { invoices, subscriptions, webhookEvents } from '@stack/db/schema/billing';
-import { FREE_PLAN, getPlan, plans, planHasFeature, planLimit } from '../plans.js';
+import { FREE_PLAN, createCatalog, plans } from '../plans.js';
 import type { BillingEvent, InvoiceDraft, Subject } from '../provider.js';
 import * as svc from '../service.js';
 import { clean, handle, testDb } from './support.js';
+
+const catalog = createCatalog(plans);
+const getPlan = catalog.getPlan;
+const planHasFeature = catalog.hasFeature;
+const planLimit = catalog.limit;
 
 const user: Subject = { kind: 'user', id: 'u-1' };
 const org: Subject = { kind: 'org', id: 'o-1' };
@@ -38,7 +43,7 @@ const rows = () => testDb.select().from(subscriptions);
 afterAll(() => handle.close());
 beforeEach(clean);
 
-describe('plan catalogue', () => {
+describe('plan catalog', () => {
   test('has free, pro and team with prices, features and limits', () => {
     expect(plans.map(p => p.id)).toEqual(['free', 'pro', 'team']);
     expect(getPlan('pro')).toMatchObject({ priceCents: 2000, currency: 'usd' });
@@ -80,7 +85,7 @@ describe('subscriptions', () => {
     expect(list[0]).toMatchObject({ amount: 2000, currency: 'usd', status: 'paid' });
   });
 
-  test('a user and an organisation with the same id are different subjects', async () => {
+  test('a user and an organization with the same id are different subjects', async () => {
     await activate({ kind: 'user', id: 'same' }, 'pro');
     expect(await svc.effectivePlan(testDb, { kind: 'org', id: 'same' })).toBe(FREE_PLAN);
     await activate({ kind: 'org', id: 'same' }, 'team');

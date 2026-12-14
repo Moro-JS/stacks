@@ -140,7 +140,7 @@ describe('GET /api/stack/session', () => {
     expect(res.body.data.org).toBeNull();
   });
 
-  test("signed in with tenancy: the organisation and its role's permissions", async () => {
+  test("signed in with tenancy: the organization and its role's permissions", async () => {
     const call = await serve([identityModule, tenantModule]);
     const res = await call({
       'x-user': 'u1',
@@ -151,10 +151,10 @@ describe('GET /api/stack/session', () => {
     expect(res.body.data).toEqual({
       user: { id: 'u1', email: 'u@x.test', name: 'Una' },
       org: { id: 'o1', role: 'admin' },
-      // admin in the organisation, plus the platform role (owner) which grants everything
+      // admin in the organization, plus the platform role (owner) which grants everything
       permissions: ['*'],
     });
-    // A request that is not for an organisation falls back to the user-level role.
+    // A request that is not for an organization falls back to the user-level role.
     expect((await call({ 'x-user': 'u1' })).body.data.org).toBeNull();
   });
 
@@ -172,7 +172,7 @@ describe('GET /api/stack/session', () => {
     expect(res.body.data.org).toEqual({ id: 'o1', role: 'ghost' });
   });
 
-  test('the permissions are the union of the platform role and the organisation role', async () => {
+  test('the permissions are the union of the platform role and the organization role', async () => {
     const call = await serve([identityModule, tenantModule]);
     const res = await call({
       'x-user': 'u1',
@@ -183,7 +183,7 @@ describe('GET /api/stack/session', () => {
     expect(res.body.data.permissions).toEqual(['org:manage', 'org:read', 'profile:read']);
   });
 
-  test('an organisation owner never gets a platform permission, and "*" expands without it', async () => {
+  test('an organization owner never gets a platform permission, and "*" expands without it', async () => {
     const call = await serve([identityModule, tenantModule, jobsModule]);
     const res = await call({ 'x-user': 'u1', 'x-org': 'o1', 'x-org-role': 'owner' });
     // Everything declared except jobs:inspect; the user role adds profile:read, which no module declares here.

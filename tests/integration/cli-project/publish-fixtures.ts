@@ -9,6 +9,7 @@ const manifest = (version: string): string =>
       name: 'notes',
       version,
       kind: 'feature',
+      title: 'Notes',
       description: 'Notes, as a small module to publish and update.',
       stacks: '^1.0.0',
       requires: ['db'],

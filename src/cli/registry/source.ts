@@ -3,9 +3,11 @@
 import { readdir, readFile, realpath } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import semver from 'semver';
 import { z } from 'zod';
 import { parseManifest } from '../../kit/manifest.js';
 import { hashContent, payloadIntegrity } from '../hash.js';
+import { kitVersion } from '../resolve.js';
 import {
   GENERATED_MODULE_FILES,
   type LockedModule,
@@ -13,6 +15,7 @@ import {
   type ModuleSource,
   type PayloadFile,
   type RegistryIndex,
+  type RegistryIndexModule,
   type RegistryStack,
 } from '../types.js';
 
@@ -25,6 +28,8 @@ export interface ResolveContext {
   registry?: string;
   /** Project root: path sources are recorded in, and resolved against, this folder. */
   projectRoot?: string;
+  /** The kit version versions are chosen for; this package's own version when omitted (tests set it). */
+  kit?: string;
 }
 
 const SKIPPED_DIRS = new Set(['node_modules', 'dist', 'build', 'coverage']);
@@ -55,7 +60,11 @@ export async function listModuleFiles(dir: string): Promise<string[]> {
 }
 
 /** A payload from a module folder (a registry source or `modules/<name>` of another project). */
-export async function readModuleFolder(dir: string): Promise<ModulePayload> {
+/** `strict` is for the publishing side, where an unknown manifest key is a typo to report. */
+export async function readModuleFolder(
+  dir: string,
+  options: { strict?: boolean } = {}
+): Promise<ModulePayload> {
   dir = resolve(dir);
   let manifestText: string;
   try {
@@ -69,7 +78,7 @@ export async function readModuleFolder(dir: string): Promise<ModulePayload> {
   } catch (err) {
     throw new Error(`${join(dir, 'module.json')} is not valid JSON: ${(err as Error).message}`);
   }
-  const manifest = parseManifest(raw);
+  const manifest = parseManifest(raw, { strict: options.strict });
   const decoder = new TextDecoder('utf-8', { fatal: true });
   const files: PayloadFile[] = [];
   for (const path of await listModuleFiles(dir)) {
@@ -190,16 +199,21 @@ const indexSchema = z.object({
       name: z.string(),
       kind: z.enum(['feature', 'provider']),
       slot: z.string().optional(),
+      title: z.string().optional(),
       description: z.string(),
       latest: z.string(),
       versions: z.array(z.string()),
+      // Absent from registries built before 1.1.0; unknown keys are ignored (zod strips them).
+      kitRanges: z.record(z.string(), z.string()).optional(),
       provides: z.array(z.string()),
       requires: z.array(z.string()),
       databases: z.array(z.string()),
       publisher: z.string(),
     })
   ),
-  stacks: z.array(z.object({ name: z.string(), description: z.string() })),
+  stacks: z.array(
+    z.object({ name: z.string(), title: z.string().optional(), description: z.string() })
+  ),
 });
 
 export async function fetchRegistryIndex(location: string): Promise<RegistryIndex> {
@@ -208,18 +222,23 @@ export async function fetchRegistryIndex(location: string): Promise<RegistryInde
   return parsed.data as RegistryIndex;
 }
 
-export const registryStackSchema = z
-  .object({
-    name: z.string().regex(/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/),
-    description: z.string(),
-    providers: z.record(z.string(), z.string()),
-    modules: z.array(z.string()),
-  })
-  .strict();
+const stackFields = {
+  name: z.string().regex(/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/),
+  title: z.string().min(1).max(40).optional(),
+  description: z.string(),
+  providers: z.record(z.string(), z.string()),
+  modules: z.array(z.string()),
+};
+
+/** A stack file as `registry build` reads it: an unknown key is a typo. */
+export const registryStackSchema = z.object(stackFields).strict();
+
+/** A stack file as the CLI reads it from a registry: unknown keys are ignored. */
+const tolerantStackSchema = z.object(stackFields);
 
 export async function fetchStack(location: string, name: string): Promise<RegistryStack> {
   if (!/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(name)) throw new Error(`Invalid stack name "${name}"`);
-  const parsed = registryStackSchema.safeParse(await readJson(location, `stacks/${name}.json`));
+  const parsed = tolerantStackSchema.safeParse(await readJson(location, `stacks/${name}.json`));
   if (!parsed.success) throw new Error(`The stack "${name}" in ${location} is malformed`);
   return parsed.data;
 }
@@ -242,10 +261,96 @@ export async function fetchRegistryPayload(
   return payload;
 }
 
+/** The kit range a version needs is only a range when it parses; anything else fits no kit. */
+export function kitFits(range: string, kit: string): boolean {
+  return (
+    semver.validRange(range) !== null && semver.satisfies(kit, range, { includePrerelease: true })
+  );
+}
+
+/** The upgrade hint quoted wherever a version is skipped for needing a newer kit. */
+export const KIT_UPGRADE_HINT =
+  'upgrade with "npm install @morojs/stacks@latest" (pnpm: "pnpm add @morojs/stacks@latest")';
+
+export interface SkippedVersion {
+  version: string;
+  /** The kit range it needs. */
+  range: string;
+}
+
+export interface VersionPlan {
+  /** The highest version this kit can run; undefined when none can. */
+  chosen?: string;
+  /** The highest version above `chosen` (or the highest of all) that needs another kit. */
+  skipped?: SkippedVersion;
+  /** The payload of `chosen` when it was fetched on the way. */
+  payload?: ModulePayload;
+}
+
+/**
+ * Picks the highest published version whose kit range `kit` satisfies. The index says, per
+ * version, which range it needs; an index from before 1.1.0 does not, and the payloads are
+ * read instead. Stable versions win over prereleases.
+ */
+export async function planVersions(
+  location: string,
+  name: string,
+  kit: string,
+  entry?: RegistryIndexModule
+): Promise<VersionPlan> {
+  const payloads = new Map<string, ModulePayload>();
+  const versions = entry
+    ? [...entry.versions]
+    : [(await fetchRegistryPayload(location, name, 'latest')).manifest.version];
+  if (!entry) payloads.set(versions[0], await fetchRegistryPayload(location, name, versions[0]));
+  const valid = versions.filter(v => semver.valid(v) !== null);
+  const sorted = [
+    ...valid.filter(v => semver.prerelease(v) === null).sort(semver.rcompare),
+    ...valid.filter(v => semver.prerelease(v) !== null).sort(semver.rcompare),
+  ];
+  const rangeOf = async (v: string): Promise<string> => {
+    const known = entry?.kitRanges?.[v];
+    if (known !== undefined) return known;
+    let payload = payloads.get(v);
+    if (!payload) {
+      payload = await fetchRegistryPayload(location, name, v);
+      payloads.set(v, payload);
+    }
+    return payload.manifest.stacks;
+  };
+  let skipped: SkippedVersion | undefined;
+  for (const v of sorted) {
+    const range = await rangeOf(v);
+    if (kitFits(range, kit)) {
+      return { chosen: v, skipped, payload: payloads.get(v) };
+    }
+    skipped ??= { version: v, range };
+  }
+  return { skipped };
+}
+
+/** A version exists but needs another kit than this one; the message says which and how to fix it. */
+export class KitMismatchError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'KitMismatchError';
+  }
+}
+
+/** The error for a module that has no version this kit can run, or for one that was asked for. */
+export function incompatibleMessage(name: string, version: string, range: string, kit: string) {
+  return `${name}@${version} needs @morojs/stacks ${range}, and this is ${kit}; ${KIT_UPGRADE_HINT}`;
+}
+
+/** The single line a result carries when a newer version was left alone. */
+export function skippedNotice(name: string, chosen: string, s: SkippedVersion, kit: string) {
+  return `${name}@${s.version} needs @morojs/stacks ${s.range} (this is ${kit}), so ${chosen} was used; ${KIT_UPGRADE_HINT}.`;
+}
+
 export async function resolveModule(
   spec: string,
   context: ResolveContext
-): Promise<{ payload: ModulePayload; source: ModuleSource }> {
+): Promise<{ payload: ModulePayload; source: ModuleSource; skipped?: SkippedVersion }> {
   if (isUrl(spec)) {
     const payload = verifyPayload(await readJson(spec, ''), spec);
     return { payload, source: { type: 'url', url: spec } };
@@ -264,8 +369,33 @@ export async function resolveModule(
   if (!match) throw new Error(`"${spec}" is not a module name, name@version, URL or path`);
   const registry = context.registry ?? 'default';
   const location = registryLocation(registry, context.registries);
-  const payload = await fetchRegistryPayload(location, match[1], match[2] ?? 'latest');
-  return { payload, source: { type: 'registry', registry } };
+  const kit = context.kit ?? kitVersion();
+  const [, name, wanted] = match;
+  if (wanted !== undefined && wanted !== 'latest') {
+    // Asked for by version: serve exactly it, or say why not before anything is written.
+    const payload = await fetchRegistryPayload(location, name, wanted);
+    if (!kitFits(payload.manifest.stacks, kit)) {
+      throw new KitMismatchError(incompatibleMessage(name, wanted, payload.manifest.stacks, kit));
+    }
+    return { payload, source: { type: 'registry', registry } };
+  }
+  // No version given: the highest one this kit can run, not blindly the latest.
+  let entry: RegistryIndexModule | undefined;
+  try {
+    entry = (await fetchRegistryIndex(location)).modules.find(m => m.name === name);
+  } catch {
+    entry = undefined;
+  }
+  const plan = await planVersions(location, name, kit, entry);
+  if (plan.chosen === undefined) {
+    throw new KitMismatchError(
+      plan.skipped
+        ? `No version of "${name}" works with @morojs/stacks ${kit}: the newest, ${incompatibleMessage(name, plan.skipped.version, plan.skipped.range, kit)}`
+        : `"${name}" has no published version`
+    );
+  }
+  const payload = plan.payload ?? (await fetchRegistryPayload(location, name, plan.chosen));
+  return { payload, source: { type: 'registry', registry }, skipped: plan.skipped };
 }
 
 /** Fetches exactly what was installed, from the locked source and version; checks it still matches. */

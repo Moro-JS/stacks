@@ -34,6 +34,7 @@ export function cleanManifest(fields: Record<string, unknown> = {}): string {
   return manifestOf({
     name: 'clean',
     kind: 'feature',
+    title: 'Clean module',
     description: 'A clean module.',
     requires: ['db'],
     optional: ['mailer'],

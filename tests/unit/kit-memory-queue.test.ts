@@ -17,7 +17,9 @@ describe('memory queue', () => {
     expect(typeof result.id).toBe('string');
     await queue.start();
     await queue.idle();
-    expect(seen).toEqual([{ id: result.id, name: 't.echo', payload: { a: 1 }, attempt: 1 }]);
+    expect(seen).toEqual([
+      { id: result.id, name: 't.echo', payload: { a: 1 }, attempt: 1, maxAttempts: 5 },
+    ]);
     expect(queue.jobs()[0].status).toBe('done');
     await queue.stop();
   });

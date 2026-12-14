@@ -1,6 +1,7 @@
 {
   "name": "saas",
-  "description": "Sign-in, organisations with invites, plans and subscriptions, background jobs.",
+  "title": "SaaS starter",
+  "description": "Sign-in, organizations with invites, plans and subscriptions, background jobs, security headers and request limits.",
   "providers": { "queue": "queue-db", "mailer": "mail-console", "cache": "cache-memory" },
-  "modules": ["auth", "tenancy", "billing"]
+  "modules": ["auth", "tenancy", "billing", "security", "rate-limit"]
 }

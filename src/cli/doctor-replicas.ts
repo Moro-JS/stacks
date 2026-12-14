@@ -69,6 +69,44 @@ export async function replicaChecks(project: Project): Promise<DoctorCheck[]> {
     'Select the Redis backplane provider.'
   );
 
+  // rate-limit counts in the cache, and counts callers by address: two things a replica set
+  // can get wrong, and both silently.
+  if (project.modules.some(m => m.name === 'rate-limit')) {
+    const memoryCache = project.modules.find(
+      m =>
+        m.manifest.kind === 'provider' &&
+        m.manifest.slot === 'cache' &&
+        (/memory/i.test(m.name) || /in-?memory/i.test(m.manifest.description))
+    );
+    const replicas = await configuredReplicas(project);
+    check(
+      'replicas-rate-limit-store',
+      'rate-limit counts in a cache shared by every replica',
+      memoryCache
+        ? [
+            `rate-limit counts requests in ${memoryCache.name}, which is private to each process: with ${
+              replicas === undefined ? 'several replicas' : `${replicas} replicas`
+            } a caller can make ${
+              replicas === undefined ? 'several' : replicas
+            } times the configured number of requests.`,
+          ]
+        : [],
+      'Install cache-redis (morojs-stacks add cache-redis --replace) so every replica counts into the same limit.'
+    );
+    if (project.stack.database !== 'sqlite') {
+      check(
+        'replicas-rate-limit-proxy',
+        "rate-limit sees each caller's own address",
+        (await trustProxyUnset(project))
+          ? [
+              'rate-limit counts callers by address, and TRUST_PROXY is not set for the api: behind the ingress every caller shares the ingress address, so one caller can use up the limit of everyone.',
+            ]
+          : [],
+        'Set trustProxy: 1 (the number of proxies in front of the api) in deploy/values.yaml, or TRUST_PROXY=1 in the api environment.'
+      );
+    }
+  }
+
   const limited: string[] = [];
   const dirs = [
     join(project.root, 'apps/api/src'),
@@ -99,6 +137,31 @@ export async function replicaChecks(project: Project): Promise<DoctorCheck[]> {
     SQLITE_KUBERNETES_FIX
   );
   return checks;
+}
+
+const UNSET = new Set(['', '""', "''", '0', 'false', 'null', '~']);
+
+async function readOptional(path: string): Promise<string | null> {
+  return existsSync(path) ? readFile(path, 'utf8') : null;
+}
+
+/** `api.replicas` from the project's deploy/values.yaml, else the chart default (2); undefined with no chart. */
+async function configuredReplicas(project: Project): Promise<number | undefined> {
+  if (project.stack.database === 'sqlite') return undefined;
+  const values = await readOptional(join(project.root, 'deploy/values.yaml'));
+  const block = values && /^api:\s*\n((?:[ \t]+.*\n?|\s*\n)*)/m.exec(values);
+  const set = block && /^[ \t]+replicas:\s*(\d+)/m.exec(block[1]);
+  return set ? Number(set[1]) : 2;
+}
+
+/**
+ * Whether the api would run without TRUST_PROXY: the chart sets it from `trustProxy` (default 1),
+ * so it is unset only when the project's values blank it out.
+ */
+async function trustProxyUnset(project: Project): Promise<boolean> {
+  const values = await readOptional(join(project.root, 'deploy/values.yaml'));
+  const line = values && /^trustProxy:[ \t]*(.*?)[ \t]*(?:#.*)?$/m.exec(values);
+  return line ? UNSET.has(line[1].trim().toLowerCase()) : false;
 }
 
 /**

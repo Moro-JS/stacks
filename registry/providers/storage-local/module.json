@@ -1,10 +1,11 @@
 {
   "name": "storage-local",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "kind": "provider",
   "slot": "storage",
+  "title": "File storage: local disk",
   "description": "File storage on the local disk with signed download links. Single replica only.",
-  "stacks": "^1.0.0",
+  "stacks": "^1.1.0",
   "provides": ["storage"],
   "env": {
     "STORAGE_LOCAL_DIR": {

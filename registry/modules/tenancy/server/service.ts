@@ -229,7 +229,7 @@ export async function addMember(
 
 /**
  * Locks the org row for the rest of the transaction. Owner changes are check-then-write, so
- * they must be serialised per org or two owners could remove each other concurrently.
+ * they must be serialized per org or two owners could remove each other concurrently.
  */
 async function lockOrg(tx: DbOrTx, orgId: string): Promise<void> {
   const rows = await tx.select({ id: orgs.id }).from(orgs).where(eq(orgs.id, orgId)).for('update');
@@ -238,7 +238,7 @@ async function lockOrg(tx: DbOrTx, orgId: string): Promise<void> {
 
 /**
  * A user's personal org is where a request lands when nothing else is chosen, so its owner must
- * stay in it: with no membership there, the user would have no organisation at all.
+ * stay in it: with no membership there, the user would have no organization at all.
  */
 async function guardPersonal(tx: DbOrTx, orgId: string, userId: string): Promise<void> {
   const org = await getOrg(tx, orgId);

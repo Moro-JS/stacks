@@ -7,7 +7,7 @@ export interface ErrorDetail {
   message: string;
 }
 
-/** Shared across copies of the kit, so an HttpError from another copy is still recognised. */
+/** Shared across copies of the kit, so an HttpError from another copy is still recognized. */
 const HTTP_ERROR_BRAND = Symbol.for('@morojs/stacks/http-error');
 
 export class HttpError extends Error {

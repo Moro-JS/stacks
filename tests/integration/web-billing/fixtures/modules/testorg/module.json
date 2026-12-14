@@ -2,7 +2,7 @@
   "name": "testorg",
   "version": "1.0.0",
   "kind": "feature",
-  "description": "A tenant from a cookie, so a test can put a caller in an organisation without the real tenancy module.",
+  "description": "A tenant from a cookie, so a test can put a caller in an organization without the real tenancy module.",
   "stacks": "^1.0.0",
   "provides": ["tenant"],
   "requires": ["identity"],

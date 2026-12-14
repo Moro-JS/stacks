@@ -141,6 +141,20 @@ describe('renderBaseTemplate', () => {
     expect(files['apps/web/modules.gen.mjs']).toContain('transpilePackages = []');
   });
 
+  test('the entry files pass the app-owned stack.config.ts to createStack', () => {
+    const files = renderBaseTemplate(base());
+    for (const entry of ['api', 'worker', 'realtime']) {
+      const text = files[`apps/api/src/${entry}.ts`];
+      expect(text).toContain("import { config } from './stack.config.js';");
+      expect(text).toMatch(/roles,\n {2}config,\n/);
+    }
+    const config = files['apps/api/src/stack.config.ts'];
+    expect(config).toContain('defineStackConfig<ModuleOptions>');
+    expect(config).toContain("from './modules.gen.js'");
+    // The empty generated list the template ships is what `gen` writes for a project with no modules.
+    expect(files['apps/api/src/modules.gen.ts']).toContain('export type ModuleOptions = {};');
+  });
+
   test('every placeholder is substituted', () => {
     for (const packageManager of ['pnpm', 'npm'] as const) {
       const files = renderBaseTemplate(base({ packageManager, name: 'acme-site' }));
@@ -163,6 +177,7 @@ describe('renderBaseTemplate', () => {
       'apps/api/src/worker.ts',
       'apps/api/src/migrate.ts',
       'apps/api/src/roles.ts',
+      'apps/api/src/stack.config.ts',
       'apps/api/drizzle/.gitkeep',
       'apps/web/next.config.mjs',
       'apps/web/postcss.config.mjs',
@@ -218,7 +233,7 @@ describe('renderBaseTemplate', () => {
       ]);
     }
     const files = renderBaseTemplate(base());
-    // Real shadcn/ui: the same style, base colour and icon library in both packages, and the
+    // Real shadcn/ui: the same style, base color and icon library in both packages, and the
     // aliases a `shadcn add` run in apps/web needs to write into packages/ui.
     const webJson = JSON.parse(files['apps/web/components.json']);
     const uiJson = JSON.parse(files['packages/ui/components.json']);

@@ -2,3 +2,6 @@
 import type { ModuleDefinition } from '@morojs/stacks/kit';
 
 export const modules: ModuleDefinition[] = [];
+
+/** What each installed module accepts under `config.modules`; see stack.config.ts. */
+export type ModuleOptions = {};

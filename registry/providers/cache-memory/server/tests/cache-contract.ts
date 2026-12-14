@@ -1,4 +1,4 @@
-// The behaviour every cache provider shares. The same file sits in each cache provider's tests
+// The behavior every cache provider shares. The same file sits in each cache provider's tests
 // folder (providers are installed separately, so a shared import is not possible).
 import { describe, expect, test } from 'vitest';
 import type { CacheCapability } from '@morojs/stacks/kit';
@@ -144,6 +144,83 @@ export function cacheContract(
     test.each([0, -1, Number.NaN, Number.POSITIVE_INFINITY])('rejects a TTL of %s', async ttl => {
       const cache = await make();
       await expect(cache.set(key('bad-ttl'), 1, ttl)).rejects.toThrow(/ttlSeconds/);
+    });
+
+    describe('increment', () => {
+      test('counts up from nothing, by 1 or by a given amount', async () => {
+        const cache = await make();
+        const k = key('inc');
+        expect(await cache.increment!(k)).toBe(1);
+        expect(await cache.increment!(k)).toBe(2);
+        expect(await cache.increment!(k, { by: 10 })).toBe(12);
+        expect(await cache.increment!(k, { by: -5 })).toBe(7);
+        expect(await cache.get(k)).toBe(7);
+      });
+
+      test('continues from a number stored with set, and delete starts it over', async () => {
+        const cache = await make();
+        const k = key('inc-set');
+        await cache.set(k, 10);
+        expect(await cache.increment!(k)).toBe(11);
+        await cache.delete(k);
+        expect(await cache.increment!(k)).toBe(1);
+      });
+
+      test('refuses a value that is not an integer, and leaves it alone', async () => {
+        const cache = await make();
+        for (const value of ['text', { a: 1 }, 1.5, null, true]) {
+          const k = key('inc-bad');
+          await cache.set(k, value);
+          await expect(cache.increment!(k)).rejects.toThrow(/cannot increment .* not an integer/);
+          await expect(cache.increment!(k)).rejects.toBeInstanceOf(TypeError);
+          expect(await cache.get(k)).toEqual(value);
+        }
+      });
+
+      test('rejects an amount that is not a safe integer and a bad TTL', async () => {
+        const cache = await make();
+        for (const by of [0.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+          await expect(cache.increment!(key('inc-by'), { by })).rejects.toBeInstanceOf(RangeError);
+        }
+        for (const ttlSeconds of [0, -1, Number.NaN]) {
+          await expect(cache.increment!(key('inc-ttl'), { ttlSeconds })).rejects.toThrow(
+            /ttlSeconds/
+          );
+        }
+      });
+
+      test('the TTL belongs to the call that creates the key and counts again after expiry', async () => {
+        const cache = await make();
+        const k = key('inc-window');
+        expect(await cache.increment!(k, { ttlSeconds: 1 })).toBe(1);
+        await sleep(600);
+        // A later increment does not extend the window, whatever TTL it passes.
+        expect(await cache.increment!(k, { ttlSeconds: 100 })).toBe(2);
+        await sleep(600);
+        expect(await cache.get(k)).toBeNull();
+        expect(await cache.increment!(k, { ttlSeconds: 1 })).toBe(1);
+      });
+
+      test('a key that already exists without an expiry stays without one', async () => {
+        const cache = await make();
+        const k = key('inc-keeps');
+        await cache.set(k, 1);
+        expect(await cache.increment!(k, { ttlSeconds: 1 })).toBe(2);
+        await sleep(1250);
+        expect(await cache.get(k)).toBe(2);
+      });
+
+      test('concurrent increments are never lost or repeated', async () => {
+        const cache = await make();
+        const k = key('inc-race');
+        const results = await Promise.all(
+          Array.from({ length: 50 }, () => cache.increment!(k, { ttlSeconds: 30 }))
+        );
+        expect([...results].sort((a, b) => a - b)).toEqual(
+          Array.from({ length: 50 }, (_, i) => i + 1)
+        );
+        expect(await cache.get(k)).toBe(50);
+      });
     });
 
     // Both providers must give exactly these results, so a module moves between them unchanged.

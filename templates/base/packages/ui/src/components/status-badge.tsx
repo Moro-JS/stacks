@@ -13,7 +13,7 @@ const tones: Record<StatusTone, string> = {
   destructive: "",
 }
 
-/** A Badge coloured by what it reports: a status, a state, an outcome. */
+/** A Badge colored by what it reports: a status, a state, an outcome. */
 function StatusBadge({
   tone = "neutral",
   className,

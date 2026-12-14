@@ -10,9 +10,10 @@ import {
   fetchRegistryIndex,
   registryLocation,
   resolveModule,
+  skippedNotice,
   type ResolveContext,
 } from './registry/source.js';
-import { KIT_PROVIDED, KIT_REQUIRED, checkSelection } from './resolve.js';
+import { KIT_PROVIDED, KIT_REQUIRED, checkSelection, kitVersion } from './resolve.js';
 import type {
   LockedModule,
   ModulePayload,
@@ -34,6 +35,8 @@ export interface AddOptions {
   resolveProviders?: boolean;
   /** Base for relative path specs (default: the process's working directory). */
   cwd?: string;
+  /** The kit version to choose module versions for; this package's own when omitted (tests set it). */
+  kit?: string;
 }
 
 export interface AddResult {
@@ -107,6 +110,7 @@ export async function addModules(
     cwd: resolve(options.cwd ?? process.cwd()),
     registry: options.registry,
     projectRoot: project.root,
+    kit: options.kit,
   };
   const notes: string[] = [];
   const incoming = new Map<string, Resolved>();
@@ -117,6 +121,17 @@ export async function addModules(
     if (incoming.has(name)) throw new InstallError('Cannot install', [`"${name}" was given twice`]);
     incoming.set(name, resolved);
     if (why) notes.push(`Added "${name}" (${resolved.payload.manifest.kind}) because ${why}.`);
+    // A newer version this kit cannot run was left alone: one line, with how to get it.
+    if (resolved.skipped) {
+      notes.push(
+        skippedNotice(
+          name,
+          resolved.payload.manifest.version,
+          resolved.skipped,
+          context.kit ?? kitVersion()
+        )
+      );
+    }
   };
   for (const spec of specs) await take(spec);
 

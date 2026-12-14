@@ -1,7 +1,7 @@
 import { getSession, getShell, getT } from '@morojs/stacks/web/react';
 import { NavLink } from './nav-link';
 
-/** The side list of /settings: personal panels, then the organisation's when there is one. */
+/** The side list of /settings: personal panels, then the organization's when there is one. */
 export async function SettingsList() {
   const [t, session] = [await getT(), await getSession()];
   const groups = getShell().settings(session);

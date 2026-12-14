@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useTenancyApi } from '../lib/use-api';
 import { ConfirmDialog } from './confirm-dialog';
 
-/** `orgId` is the organisation the request is for, passed down from the session. */
+/** `orgId` is the organization the request is for, passed down from the session. */
 export function RevokeInviteButton({
   orgId,
   inviteId,

@@ -1,0 +1,21 @@
+{
+  "name": "security",
+  "version": "1.0.0",
+  "kind": "feature",
+  "title": "Security headers & CORS",
+  "description": "Security headers on every API response, CORS for other origins and a request body size limit.",
+  "stacks": "^1.1.0",
+  "requires": [],
+  "dependencies": {
+    "contract": {},
+    "server": {},
+    "web": {},
+    "host": {}
+  },
+  "server": {
+    "entry": "./server/index.ts",
+    "runs": ["api"]
+  },
+  "publisher": "morojs",
+  "license": "MIT"
+}

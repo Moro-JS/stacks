@@ -1,0 +1,27 @@
+{
+  "name": "metrics",
+  "version": "1.0.0",
+  "kind": "feature",
+  "title": "Metrics (Prometheus)",
+  "description": "Prometheus metrics for every process: requests by route, jobs, in-flight, Node.js runtime.",
+  "stacks": "^1.1.0",
+  "env": {
+    "METRICS_TOKEN": {
+      "secret": true,
+      "generate": true,
+      "description": "Bearer token a scraper sends to read /api/metrics/prometheus (at least 16 characters); not read when access is \"open\""
+    }
+  },
+  "dependencies": {
+    "contract": {},
+    "server": {},
+    "web": {},
+    "host": {}
+  },
+  "server": {
+    "entry": "./server/index.ts",
+    "runs": ["api", "worker", "realtime"]
+  },
+  "publisher": "morojs",
+  "license": "MIT"
+}
